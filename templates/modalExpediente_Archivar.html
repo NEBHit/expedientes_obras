@@ -1,0 +1,94 @@
+{% block modal %}
+<div class="modal fade" id="archivar_Expediente" tabindex="-1" role="dialog" aria-labelledby="archivarModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="archivarModalLabel">
+                    <i class="bi bi-archive-fill mr-2"></i>Enviar Expediente a Archivo
+                </h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="formExpedienteArchivar" method="post">
+                <input type="hidden" id="IDEXPEDIENTEArchivarHIDDEN" name="IDEXPEDIENTEArchivarHIDDEN" />
+
+                <div class="modal-body">
+                    <div class="alert alert-info mb-3" style="font-size: 0.92rem;">
+                        <i class="bi bi-info-circle-fill mr-1"></i>
+                        El expediente quedará marcado como <strong>EN ARCHIVO</strong> en su último ciclo finalizado.
+                        Si más adelante necesita reactivarse, volverá automáticamente a oficina y quedará registrado en el historial.
+                    </div>
+
+                    <div class="card bg-light border mb-3">
+                        <div class="card-body py-2 px-3">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <strong>Nro. Legajo:</strong> <span id="archivarNroLegajo">-</span>
+                                </div>
+                                <div class="col-md-4">
+                                    <strong>Nro. Expediente:</strong> <span id="archivarNroExpediente">-</span>
+                                </div>
+                                <div class="col-md-4">
+                                    <strong>Propietario Ppal.:</strong> <span id="archivarPropietario">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-1">
+                        <label for="observacionArchivo"><strong>DESCRIPCIÓN / ACLARACIÓN (Opcional)</strong></label>
+                        <textarea
+                            class="form-control"
+                            id="observacionArchivo"
+                            name="observacionArchivo"
+                            rows="3"
+                            maxlength="255"
+                            oninput="this.value=this.value.toUpperCase()"
+                            placeholder="Ej: CAJA 14 - ESTANTE B / ACLARACIÓN SOBRE EL ARCHIVADO"
+                        ></textarea>
+                        <small class="form-text text-muted">Máximo 255 caracteres. Podés indicar ubicación física (caja, estante) o cualquier aclaración útil.</small>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="cancela btn btn-default" data-dismiss="modal">Cerrar</button>
+                    <button type="submit" class="acepta btn" id="confirmar_archivar_Expediente">Archivar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById("formExpedienteArchivar").addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        const id = document.getElementById("IDEXPEDIENTEArchivarHIDDEN").value;
+        const observacion = document.getElementById("observacionArchivo").value.trim();
+
+        const formData = new FormData();
+        formData.append("observacionArchivo", observacion);
+
+        try {
+            const response = await fetch(`/expediente/${id}/archivar`, {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert(data.error || data.message || "No se pudo archivar el expediente.");
+                return;
+            }
+
+            alert(data.message);
+            $('#archivar_Expediente').modal('hide');
+            location.reload();
+        } catch (err) {
+            alert("Error de red o servidor: " + err.message);
+        }
+    });
+</script>
+{% endblock modal %}

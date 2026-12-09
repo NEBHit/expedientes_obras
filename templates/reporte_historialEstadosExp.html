@@ -1,0 +1,872 @@
+{% extends "layouts/layout.html" %}
+
+{% block contentCuerpo %}
+
+<link rel="stylesheet" href="static/reporte.css">
+
+
+<div class="container py-4">
+
+    <!-- ========================================= -->
+    <!-- FILTROS -->
+    <!-- ========================================= -->
+
+    <div class="card mb-4">
+
+        <div class="card-header text-white py-2">
+
+            <h1 class="font-headline-lg text-headline-lg-mobile text-on-surface">
+
+                <i class="bi bi-clock-history mr-1"></i>
+
+                Consulta de Historial de los Expediente de Obra
+
+            </h1>
+
+            <p class="text-body-md text-on-surface-variant mt-sm mb-0">
+
+                Busque y visualice el historial detallado de los trámites activos y archivados.
+
+            </p>
+
+        </div>
+
+
+        <div class="card-header bg-secondary text-white py-2">
+
+            <strong>FILTROS DE BÚSQUEDA</strong>
+
+        </div>
+
+
+        <div class="card-body">
+
+            <form method="get" action="/reporte_historialEstadosExp">
+
+                <div class="row align-items-end">
+
+                    <div class="col-md-2 filtro-col">
+
+                        <label class="form-label font-weight-bold">
+                            NRO. EXPEDIENTE
+                        </label>
+
+                        <input
+                            class="form-control"
+                            type="number"
+                            name="nroExpedienteMesaEntrada"
+                            value="{{ filtros.nroExpedienteMesaEntrada if filtros is defined else '' }}"
+                        >
+
+                    </div>
+
+
+                    <div class="col-md-2 filtro-col">
+
+                        <label class="form-label font-weight-bold">
+                            AÑO
+                        </label>
+
+                        <input
+                            class="form-control"
+                            type="number"
+                            name="anio"
+                            value="{{ filtros.anio if filtros is defined else '' }}"
+                        >
+
+                    </div>
+
+
+                    <div class="col-md-2 filtro-col">
+
+                        <label class="form-label font-weight-bold">
+                            PARTIDA
+                        </label>
+
+                        <input
+                            class="form-control"
+                            name="nroPartida"
+                            value="{{ filtros.nroPartida if filtros is defined else '' }}"
+                        >
+
+                    </div>
+
+
+                    <div class="col-md-2 filtro-col">
+
+                        <label class="form-label font-weight-bold">
+                            TIPO EXPEDIENTE
+                        </label>
+
+                        <select
+                            class="form-control"
+                            name="idTipoExpediente"
+                        >
+
+                            <option value="">
+                                TODOS
+                            </option>
+
+
+                            {% for t in tiposExpedientes %}
+
+                                <option
+                                    value="{{ t.idTipoExpediente }}"
+                                    {% if filtros.idTipoExpediente == t.idTipoExpediente %}
+                                        selected
+                                    {% endif %}
+                                >
+
+                                    {{ t.nombre }}
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+
+                    <div class="col-md-2 filtro-col">
+
+                        <label class="form-label font-weight-bold">
+                            UBICACIÓN
+                        </label>
+
+                        <select
+                            class="form-control"
+                            name="enArchivo"
+                        >
+                            <option value="">TODOS</option>
+                            <option value="NO" {% if filtros.enArchivo == 'NO' %}selected{% endif %}>EN OFICINA</option>
+                            <option value="SI" {% if filtros.enArchivo == 'SI' %}selected{% endif %}>EN ARCHIVO</option>
+                        </select>
+
+                    </div>
+
+
+                    <div class="col-md-2 filtros-botones filtro-col">
+
+                        <a
+                            href="/reporte_historialEstadosExp"
+                            class="btn btn-outline-primary btn-block boton-filtro"
+                        >
+
+                            <i class="bi bi-arrow-counterclockwise mr-1"></i>
+
+                            Limpiar
+
+                        </a>
+
+
+                        <button
+                            type="submit"
+                            class="btn btn-primary btn-block"
+                        >
+
+                            <i class="bi bi-search mr-1"></i>
+
+                            Filtrar
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- ========================================= -->
+    <!-- RESULTADOS -->
+    <!-- ========================================= -->
+
+    <div class="card">
+
+        <div class="px-3 pt-3 pb-2 d-flex flex-wrap justify-content-between align-items-center">
+            <div class="barra-referencias d-inline-flex flex-wrap align-items-center mb-1">
+                <span class="mr-3"><i class="bi bi-chevron-down mr-1"></i>Click en la fila para ver ciclos e historial</span>
+                <span><span class="badge badge-archivo"><i class="bi bi-archive-fill mr-1"></i>EN ARCHIVO</span></span>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary mb-1" data-toggle="collapse"
+                data-target="#guiaReferenciasHistorial" aria-expanded="false"
+                aria-controls="guiaReferenciasHistorial" title="Ver guía de seguimiento y archivo">
+                <i class="bi bi-question-circle mr-1"></i> Referencias
+            </button>
+        </div>
+
+        <div class="collapse px-3 mb-2" id="guiaReferenciasHistorial">
+            <div class="guia-referencias p-3 rounded">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <strong><i class="bi bi-info-circle-fill mr-1 text-info"></i> Guía rápida del seguimiento</strong>
+                    <button type="button" class="close" data-toggle="collapse" data-target="#guiaReferenciasHistorial" aria-label="Cerrar">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <ul class="mb-0 pl-3">
+                    <li class="mb-1">Hacé clic en un <strong>Expediente</strong> para ver sus ciclos (con <strong>Tipos de Obra, Forma de Pago, Propietarios y Profesionales</strong>) y su tabla de estados.</li>
+                    <li class="mb-1">Debajo de cada estado que tenga datos registrados se muestra directamente un recuadro con <strong>Inspector, Estado de Inspección, Pago</strong> y/u <strong>Observaciones</strong>.</li>
+                    <li><span class="badge badge-archivo mr-1"><i class="bi bi-archive-fill mr-1"></i>EN ARCHIVO</span> (fila destacada en celeste): el último ciclo finalizado está en archivo físico.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card-header bg-secondary d-flex justify-content-between">
+
+            <span>
+
+                <i class="bi bi-list-ul mr-2"></i>
+
+                EXPEDIENTES
+
+            </span>
+
+
+            <span>
+
+                {{ total_registros }} expediente(s)
+
+            </span>
+
+        </div>
+
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead>
+
+                    <tr>
+
+                        <th width="45"></th>
+
+                        <th>EXPEDIENTE</th>
+
+                        <th>AÑO</th>
+
+                        <th>ESTADO ACTUAL</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+
+                {% if total_registros == 0 %}
+
+                    <tr>
+
+                        <td
+                            colspan="4"
+                            class="text-center py-5 text-danger font-weight-bold"
+                        >
+
+                            NO HAY INFORMACIÓN CARGADA
+
+                        </td>
+
+                    </tr>
+
+                {% endif %}
+
+
+                {% for expediente in expedientes %}
+
+
+                    <!-- ========================================= -->
+                    <!-- EXPEDIENTE -->
+                    <!-- ========================================= -->
+
+                    <tr
+                        id="filaExp_{{ expediente.idExpediente }}"
+                        data-toggle="collapse"
+                        data-target="#hist{{ expediente.idExpediente }}"
+                        style="cursor: pointer;"
+                        class="fila-expediente {% if expediente.enArchivo %}tr-archivada{% endif %}"
+                    >
+
+                        <td>
+
+                            <i class="bi bi-chevron-down chevron-exp"></i>
+
+                        </td>
+
+
+                        <td class="font-weight-bold">
+
+                            {{ expediente.expediente }}
+
+                        </td>
+
+
+                        <td>
+
+                            {{ expediente.anio }}
+
+                        </td>
+
+
+                        <td>
+
+                            <span class="badge bg-{{ expediente.ultEstadoColor }} text-white">
+
+                                {{ expediente.ultEstado }}
+
+                            </span>
+
+                            {% if expediente.enArchivo %}
+                            <span class="badge badge-archivo ml-1"
+                                title="Archivado el {{ expediente.fechaArchivo }}{% if expediente.observacionArchivo %} - {{ expediente.observacionArchivo }}{% endif %}">
+                                <i class="bi bi-archive-fill mr-1"></i>EN ARCHIVO
+                            </span>
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+
+                    <!-- ========================================= -->
+                    <!-- HISTORIAL DEL EXPEDIENTE -->
+                    <!-- ========================================= -->
+
+                    <tr
+                        class="collapse collapse-cell"
+                        id="hist{{ expediente.idExpediente }}"
+                    >
+
+                        <td></td>
+
+
+                        <td colspan="3">
+
+                            <div class="p-3">
+
+                                <h6 class="text-secondary mb-3">
+
+                                    <i class="bi bi-clock-history mr-1"></i>
+
+                                    Historial
+
+                                </h6>
+
+
+                                <!-- ========================================= -->
+                                <!-- CICLOS -->
+                                <!-- ========================================= -->
+
+                                {% for ciclo in expediente.ciclos %}
+
+
+                                    <div class="ciclo-historial mb-4">
+
+
+                                        <!-- ================================= -->
+                                        <!-- CABECERA DEL CICLO -->
+                                        <!-- ================================= -->
+
+                                        <div class="ciclo-header">
+
+
+                                            <div class="d-flex justify-content-between align-items-center flex-wrap">
+
+                                                <div>
+
+                                                    <strong class="ciclo-titulo">
+
+                                                        CICLO {{ ciclo.nroCiclo }}
+
+                                                        {% if ciclo.fechaFin is none %}
+
+                                                            <span class="ciclo-actual">
+                                                                (ACTUAL)
+                                                            </span>
+
+                                                        {% endif %}
+
+                                                    </strong>
+
+                                                </div>
+
+
+                                                <div class="ciclo-fechas">
+
+                                                    <strong>
+                                                        Inicio:
+                                                    </strong>
+
+                                                    {% if ciclo.fechaInicio %}
+
+                                                        {{ ciclo.fechaInicio[:10].split('-')|reverse|join('/') }}
+
+                                                    {% else %}
+
+                                                        -
+
+                                                    {% endif %}
+
+
+                                                    &nbsp;&nbsp;&nbsp;
+
+
+                                                    <strong>
+                                                        Fin:
+                                                    </strong>
+
+                                                    {% if ciclo.fechaFin %}
+
+                                                        {{ ciclo.fechaFin[:10].split('-')|reverse|join('/') }}
+
+                                                    {% else %}
+
+                                                        EN CURSO
+
+                                                    {% endif %}
+
+                                                </div>
+
+                                            </div>
+
+
+                                            <!-- ============================= -->
+                                            <!-- MOTIVO DEL CICLO -->
+                                            <!-- ============================= -->
+
+                                            {% if ciclo.motivo %}
+
+                                                <div class="ciclo-motivo">
+
+                                                    {{ ciclo.motivo }}
+
+                                                </div>
+
+                                            {% endif %}
+
+
+                                            <!-- ============================= -->
+                                            <!-- INFORMACIÓN DE ARCHIVO -->
+                                            <!-- ============================= -->
+                                            {% if ciclo.fechaArchivo %}
+                                                {% set fechaArchFmt = ciclo.fechaArchivo[:10].split('-')|reverse|join('/') %}
+                                                {% if ciclo.fechaRecuperacion %}
+                                                    {% set fechaRecFmt = ciclo.fechaRecuperacion[:10].split('-')|reverse|join('/') %}
+                                                    <div class="bloque-archivo-historial">
+                                                        <i class="bi bi-archive-fill mr-1"></i>
+                                                        <strong>Archivado:</strong> {{ fechaArchFmt }}{% if ciclo.usuarioArchivo %} ({{ ciclo.usuarioArchivo }}){% endif %}
+                                                        &nbsp;·&nbsp;
+                                                        <strong>Recuperado (reactivado):</strong> {{ fechaRecFmt }}
+                                                        {% if ciclo.observacionArchivo %} — <em>"{{ ciclo.observacionArchivo }}"</em>{% endif %}
+                                                    </div>
+                                                {% else %}
+                                                    <div class="bloque-archivo-historial bloque-archivo-activo">
+                                                        <i class="bi bi-archive-fill mr-1"></i>
+                                                        <strong>EN ARCHIVO desde:</strong> {{ fechaArchFmt }}{% if ciclo.usuarioArchivo %} ({{ ciclo.usuarioArchivo }}){% endif %}
+                                                        {% if ciclo.observacionArchivo %} — <em>"{{ ciclo.observacionArchivo }}"</em>{% endif %}
+                                                    </div>
+                                                {% endif %}
+                                            {% endif %}
+
+
+                                        </div>
+
+
+                                        <!-- ================================= -->
+                                        <!-- DATOS DEL CICLO (SIEMPRE VISIBLES) -->
+                                        <!-- ================================= -->
+                                        <div class="ciclo-datos-panel">
+                                            <div class="p-3 border-bottom ciclo-datos-inner">
+                                                <div class="row">
+                                                    <!-- TIPOS DE OBRA -->
+                                                    <div class="col-md-6 mb-2">
+                                                        <div class="detalle-titulo"><i class="bi bi-bricks mr-1"></i>Tipos de Obra del ciclo</div>
+                                                        {% if ciclo.tiposObra %}
+                                                            {% for tipo in ciclo.tiposObra %}
+                                                                <span class="badge badge-secondary mr-1 mb-1" style="font-size: 0.75rem; padding: 0.35em 0.6em;">{{ tipo }}</span>
+                                                            {% endfor %}
+                                                        {% else %}
+                                                            <span class="text-muted">Sin tipos de obra registrados</span>
+                                                        {% endif %}
+                                                    </div>
+
+                                                    <!-- FORMA DE PAGO -->
+                                                    <div class="col-md-6 mb-2">
+                                                        <div class="detalle-titulo"><i class="bi bi-cash-coin mr-1"></i>Forma de Pago del ciclo</div>
+                                                        {% if ciclo.pago %}
+                                                            <div class="detalle-texto">
+                                                                {% if ciclo.pago.tipoPago %}
+                                                                    <strong>Tipo:</strong> {{ ciclo.pago.tipoPago }}
+                                                                {% endif %}
+                                                                {% if ciclo.pago.fechaPagoContado %}
+                                                                    &nbsp;·&nbsp;<strong>Fecha Contado:</strong> {{ ciclo.pago.fechaPagoContado }}
+                                                                {% endif %}
+                                                                {% if ciclo.pago.cantCuotas %}
+                                                                    &nbsp;·&nbsp;<strong>Cuotas:</strong> {{ ciclo.pago.cantCuotas }}
+                                                                {% endif %}
+                                                                {% if ciclo.pago.fechaPagoPrimerCta %}
+                                                                    <br><strong>1ra Cuota:</strong> {{ ciclo.pago.fechaPagoPrimerCta }}
+                                                                {% endif %}
+                                                                {% if ciclo.pago.fechaPagoUltimaCta %}
+                                                                    &nbsp;·&nbsp;<strong>Última Cuota:</strong> {{ ciclo.pago.fechaPagoUltimaCta }}
+                                                                {% endif %}
+                                                            </div>
+                                                        {% else %}
+                                                            <span class="text-muted">Sin datos de pago registrados en este ciclo</span>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+
+                                                <div class="row mt-2">
+                                                    <!-- PROPIETARIOS DEL PERÍODO -->
+                                                    <div class="col-md-6 mb-2 mb-md-0">
+                                                        <div class="detalle-titulo"><i class="bi bi-people-fill mr-1"></i>Propietarios en este período</div>
+                                                        {% if ciclo.propietarios %}
+                                                            <ul class="list-unstyled mb-0 detalle-lista">
+                                                                {% for prop in ciclo.propietarios %}
+                                                                    <li>
+                                                                        <strong>{{ prop.nombre }}</strong>
+                                                                        {% if prop.cuil %}<span class="text-muted">({{ prop.cuil }})</span>{% endif %}
+                                                                        {% if prop.ppal %}<span class="badge badge-primary ml-1" style="font-size: 0.68rem; padding: 0.25em 0.45em;">Ppal.</span>{% endif %}
+                                                                        {% if not prop.vigente and prop.fechaFin %}
+                                                                            <span class="badge badge-warning ml-1" style="font-size: 0.68rem; padding: 0.25em 0.45em;">Hasta {{ prop.fechaFin }}</span>
+                                                                        {% endif %}
+                                                                    </li>
+                                                                {% endfor %}
+                                                            </ul>
+                                                        {% else %}
+                                                            <span class="text-muted">Sin propietarios registrados</span>
+                                                        {% endif %}
+                                                    </div>
+
+                                                    <!-- PROFESIONALES DEL PERÍODO -->
+                                                    <div class="col-md-6">
+                                                        <div class="detalle-titulo"><i class="bi bi-person-badge-fill mr-1"></i>Profesionales en este período</div>
+                                                        {% if ciclo.profesionales %}
+                                                            <ul class="list-unstyled mb-0 detalle-lista">
+                                                                {% for prof in ciclo.profesionales %}
+                                                                    <li>
+                                                                        <strong>{{ prof.nombre }}</strong>
+                                                                        {% if prof.matricula %}<span class="text-muted">(Mat. {{ prof.matricula }})</span>{% endif %}
+                                                                        {% if prof.ppal %}<span class="badge badge-primary ml-1" style="font-size: 0.68rem; padding: 0.25em 0.45em;">Contacto Ppal.</span>{% endif %}
+                                                                        {% if not prof.vigente and prof.fechaFin %}
+                                                                            <span class="badge badge-warning ml-1" style="font-size: 0.68rem; padding: 0.25em 0.45em;">Baja {{ prof.fechaFin }}</span>
+                                                                        {% endif %}
+                                                                    </li>
+                                                                {% endfor %}
+                                                            </ul>
+                                                        {% else %}
+                                                            <span class="text-muted">Sin profesionales registrados</span>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+
+                                        <!-- ================================= -->
+                                        <!-- ESTADOS DEL CICLO -->
+                                        <!-- ================================= -->
+
+                                        <table class="table table-sm table-borderless mb-0">
+
+                                            <thead class="table-light">
+
+                                                <tr>
+
+                                                    <th>
+                                                        ESTADO
+                                                    </th>
+
+                                                    <th>
+                                                        FECHA EN QUE CAMBIO
+                                                    </th>
+
+                                                    <th>
+                                                        USUARIO QUE CAMBIO
+                                                    </th>
+
+                                                </tr>
+
+                                            </thead>
+
+
+                                            <tbody>
+
+
+                                            {% for estado in ciclo.estados %}
+                                                {% set mostrar_pago_estado = (estado.idEstadoExpediente == 7 and ciclo.pago) %}
+                                                {% set tiene_detalle = estado.tieneDetalle or mostrar_pago_estado %}
+
+                                                <tr>
+
+                                                    <td>
+
+                                                        {{ estado.nombre }}
+
+                                                    </td>
+
+
+                                                    <td>
+
+                                                        {% if estado.fecha %}
+
+                                                            {{ estado.fecha[:10].split('-')|reverse|join('/') }}
+
+                                                        {% else %}
+
+                                                            -
+
+                                                        {% endif %}
+
+                                                    </td>
+
+
+                                                    <td>
+
+                                                        {{ estado.usuario }}
+
+                                                    </td>
+
+                                                </tr>
+
+                                                {% if tiene_detalle %}
+                                                <tr class="estado-detalle-row">
+                                                    <td colspan="3" class="p-0">
+                                                        <div class="estado-detalle-box px-3 py-2">
+                                                            <div class="row">
+                                                                {% if estado.inspector or estado.estadoInspeccion %}
+                                                                <div class="col-md-6 mb-1">
+                                                                    <strong><i class="bi bi-person-check mr-1"></i>Inspección:</strong>
+                                                                    {% if estado.inspector %}Inspector: {{ estado.inspector }}{% endif %}
+                                                                    {% if estado.inspector and estado.estadoInspeccion %} · {% endif %}
+                                                                    {% if estado.estadoInspeccion %}Estado: {{ estado.estadoInspeccion }}{% endif %}
+                                                                </div>
+                                                                {% endif %}
+
+                                                                {% if mostrar_pago_estado %}
+                                                                <div class="col-md-6 mb-1">
+                                                                    <strong><i class="bi bi-cash-coin mr-1"></i>Pago registrado:</strong>
+                                                                    {% if ciclo.pago.tipoPago %}{{ ciclo.pago.tipoPago }}{% endif %}
+                                                                    {% if ciclo.pago.fechaPagoContado %} · Contado: {{ ciclo.pago.fechaPagoContado }}{% endif %}
+                                                                    {% if ciclo.pago.cantCuotas %} · {{ ciclo.pago.cantCuotas }} cuotas{% endif %}
+                                                                    {% if ciclo.pago.fechaPagoPrimerCta %} (1ra: {{ ciclo.pago.fechaPagoPrimerCta }}{% if ciclo.pago.fechaPagoUltimaCta %} / Últ: {{ ciclo.pago.fechaPagoUltimaCta }}{% endif %}){% endif %}
+                                                                </div>
+                                                                {% endif %}
+
+                                                                {% if estado.observaciones %}
+                                                                <div class="col-md-12 mt-1">
+                                                                    <strong><i class="bi bi-chat-left-text mr-1"></i>Observaciones:</strong>
+                                                                    {{ estado.observaciones }}
+                                                                </div>
+                                                                {% endif %}
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                                {% endif %}
+
+                                            {% endfor %}
+
+
+                                            </tbody>
+
+                                        </table>
+
+
+                                    </div>
+
+
+                                {% endfor %}
+
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+
+                {% endfor %}
+
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- ========================================= -->
+        <!-- PAGINACIÓN -->
+        <!-- ========================================= -->
+
+        <div class="card-footer">
+
+            {% import "paginacion.html" as pag %}
+
+            {{ pag.paginacion(
+                page,
+                total_pages,
+                '/reporte_historialEstadosExp',
+                filtros
+            ) }}
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ========================================= -->
+<!-- ESTILOS DE LOS CICLOS -->
+<!-- ========================================= -->
+
+<style>
+
+/* Fila del expediente que se está visualizando */
+tr.expediente-abierto > td {
+    background-color: #3f4750 !important;
+    color: #ffffff !important;
+    border-top: 2px solid #fa51b9;
+}
+
+tr.expediente-abierto > td:first-child {
+    border-left: 5px solid #fa51b9;
+}
+
+/* Panel desplegado del expediente abierto */
+tr.collapse-cell > td {
+    background-color: #dde3e9 !important;
+    border-bottom: 2px solid #9aa5b1;
+}
+
+tr.collapse-cell > td:first-child {
+    border-left: 5px solid #fa51b9;
+}
+
+.ciclo-historial {
+    border: 1px solid #b5bec8;
+    border-radius: 6px;
+    overflow: hidden;
+    background-color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10);
+}
+
+
+.ciclo-header {
+    background-color: #cfd7df;
+    color: #1f2933;
+    padding: 10px 14px;
+    border-bottom: 1px solid #b5bec8;
+}
+
+
+.ciclo-datos-inner {
+    background-color: #f2f5f8;
+    border-bottom: 1px solid #cfd7df !important;
+}
+
+
+.ciclo-titulo {
+    font-size: 16px;
+    font-weight: bold;
+}
+
+
+.ciclo-actual {
+    font-size: 14px;
+    font-weight: bold;
+    color: #c21878;
+}
+
+
+.ciclo-fechas {
+    font-size: 13px;
+    text-align: right;
+}
+
+
+.ciclo-motivo {
+    text-align: center;
+    font-size: 14px;
+    font-weight: bold;
+    padding-top: 6px;
+}
+
+
+.ciclo-historial table {
+    margin-bottom: 0;
+    background-color: #ffffff;
+}
+
+
+.ciclo-historial table thead th {
+    font-size: 13px;
+}
+
+
+.ciclo-historial table tbody td {
+    font-size: 13px;
+}
+
+.detalle-titulo {
+    font-size: 12px;
+    font-weight: bold;
+    color: #334155;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+}
+
+.detalle-texto,
+.detalle-lista {
+    font-size: 12.5px;
+    color: #1e293b;
+}
+
+.detalle-lista li {
+    margin-bottom: 2px;
+}
+
+.estado-clickeable:hover {
+    background-color: #e8f3fa !important;
+}
+
+.estado-detalle-box {
+    background-color: #e3f2f9;
+    border-left: 4px solid #138496;
+    border-top: 1px solid #c5e1ee;
+    border-bottom: 1px solid #c5e1ee;
+    font-size: 12.5px;
+    color: #1b3644;
+}
+
+
+</style>
+
+<script>
+    $(function () {
+        $('tr.collapse-cell').on('show.bs.collapse', function (e) {
+            if (e.target !== this) return;
+            const idExp = this.id.replace('hist', '');
+            const fila = $('#filaExp_' + idExp);
+            fila.addClass('expediente-abierto');
+            fila.find('.chevron-exp').removeClass('bi-chevron-down').addClass('bi-chevron-up');
+        }).on('hide.bs.collapse', function (e) {
+            if (e.target !== this) return;
+            const idExp = this.id.replace('hist', '');
+            const fila = $('#filaExp_' + idExp);
+            fila.removeClass('expediente-abierto');
+            fila.find('.chevron-exp').removeClass('bi-chevron-up').addClass('bi-chevron-down');
+        });
+    });
+</script>
+
+{% endblock %}

@@ -1,0 +1,206 @@
+{% block modal %}
+{% set sufijo = "Edit" %}
+<div class="modal fade" id="update_Expediente" tabindex="-1" role="dialog" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="basicModal" aria-hidden="true">
+    <div class="modal-dialog modal-xl ">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="myModalLabel">Actualizar Expediente</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
+            </div>
+            <form id="formExpedienteUpdate" method="post" enctype="multipart/form-data"> 
+                <input type="hidden" id="IDEXPEDIENTEEditHIDDEN" name="IDEXPEDIENTEEditHIDDEN"/>
+                <input type="hidden" id="IDESTADOEXPEDIENTEEditHIDDEN" name="IDESTADOEXPEDIENTEEditHIDDEN"/>
+                <div class="modal-body">
+                    <div class="container contenido">
+                        <!-- Content Wrapper -->
+                        <div id="content-wrapper" class="d-flex flex-column">
+                            <!-- Main Content -->
+                            <div id="content">
+                                <div id="accordion">
+                                    <!-- ========== BLOQUE EXPEDIENTE ========== -->
+                                    {% include 'expediente/bloque_expediente.html' %}
+                                
+                                    <!-- ========== BLOQUE PROPIETARIOS ========== -->
+                                    {% include 'expediente/bloque_propietario.html' %}
+
+                                    <!-- ========== BLOQUE PROFESIONALES ========== -->
+                                    {% include 'expediente/bloque_profesional.html' %}
+                                </div>    
+                            </div>    
+                    
+                            <div class="modal-footer">
+                                <button type="button" class="cancela btn btn-default" data-dismiss="modal">Cerrar</button>
+                                <button type="submit" class="acepta btn " id="modificar_Expediente" >Actualizar</button>
+                            </div>
+                        <!-- /.container-fluid -->
+                        </div>
+                    <!-- End of Main Content -->	
+                    </div>
+                <!-- end of body block -->
+                </div>
+            </form>   
+        </div>
+    </div>
+</div>
+
+<script>
+
+    document.getElementById("nroPartidaEdit").addEventListener("keydown", function (e) {
+        validarCaracterEnNro(e);
+    });
+
+    document.getElementById("nroPartidaEdit").addEventListener("input", function (e) {
+        validarLongitudNro(e, 7)
+    });
+
+    document.querySelectorAll('.tipo-obra-check').forEach(chk => {
+        chk.addEventListener('change', function() {
+                const sufijo = this.id.includes("Edit") ? "Edit" : "";
+                actualizarRestricciones(sufijo);
+            });
+    });
+    /*    
+    document.querySelectorAll('[id^="idTipoExpediente"]').forEach(select => {
+        select.addEventListener('change', function() {
+            const sufijo = this.id.includes("Edit") ? "Edit" : "";
+            actualizarRestricciones(sufijo);
+        });
+    });*/
+
+    // ==========================================
+    // VALIDAR PARTIDA EN TIEMPO REAL
+    // ==========================================
+
+    const inputPartidaEdit = document.getElementById("nroPartidaEdit");
+
+    inputPartidaEdit.addEventListener("blur", async function () {
+        await ejecutarValidacionRAFAM("Edit"); 
+    });
+
+    // =========================================================
+    // SUBMIT UPDATE
+    // =========================================================
+    document.getElementById('formExpedienteUpdate').addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const sufijo = "Edit";
+
+        // =====================================================
+        // VALIDACIONES
+        // =====================================================
+        if (!leerTiposSeleccionados(sufijo)) return;
+        if (!validarCombinacionesTipoExpTipoObraAntesDeEnviar(sufijo)) return;
+        if (!validarEstadoExpediente(sufijo)) return;
+        if (!validarContactoPrincipal(sufijo)) return; //del Popietario
+        if (!validarProfesionales(sufijo)) return;
+        
+        // =====================================================
+        // FORM DATA
+        // =====================================================
+        const form = e.target;
+        const formData = new FormData(form);
+
+        // Eliminar genéricos vacíos
+        const keysToDelete = [];
+
+        for (const [key, value] of formData.entries()) {
+            if (value === "") {
+                keysToDelete.push(key);
+            }
+        }
+
+        keysToDelete.forEach(key => formData.delete(key));
+
+        const id = document.getElementById('IDEXPEDIENTEEditHIDDEN').value;
+        const idEstado = document.getElementById('idEstadoExpedienteEdit').value;
+        const idEstadoHidden = document.getElementById('IDESTADOEXPEDIENTEEditHIDDEN').value;
+        
+        if ((idEstado != idEstadoHidden ) && (!validarAdjuntoAntesDeEnviar(sufijo))) return;
+        
+        // =====================================================
+        // NORMALIZAR CAMPOS VACÍOS
+        // =====================================================
+        if (!formData.get("observacionesEdit")) {
+            formData.set("observacionesEdit", "");
+        }
+
+        if (!formData.get("cantCuotasEdit")) {
+            formData.delete("cantCuotasEdit");
+        }
+
+        if (!formData.get("fechaPagoPrimerCtaEdit")) {
+            formData.delete("fechaPagoPrimerCtaEdit");
+        }
+
+        if (!formData.get("fechaPagoUltimaCtaEdit")) {
+            formData.delete("fechaPagoUltimaCtaEdit");
+        }
+
+        if (!formData.get("fechaPagoContadoEdit")) {
+            formData.delete("fechaPagoContadoEdit");
+        }
+
+        // =====================================================
+        // ARMAR ARRAYS PROPIETARIOS / PROFESIONALES
+        // =====================================================
+        const propietarios = [];
+        const profesionales = [];
+
+        for (const pair of formData.entries()) {
+
+            const key = pair[0];
+            const value = pair[1];
+
+            if (key.startsWith("propEdit")) {
+                propietarios.push(value);
+            }
+
+            if (key.startsWith("profEdit")) {
+                profesionales.push(value);
+            }
+        }
+
+        // =====================================================
+        // AGREGAR ARRAYS JSON
+        // =====================================================
+        formData.append("propietarios",JSON.stringify(propietarios));
+        formData.append("profesionales",JSON.stringify(profesionales));
+
+        try {
+       
+            const response = await fetch(`/expediente/${id}`, {
+                method: "PUT",
+                body: formData
+            });
+                      
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert(data.error || data.message || "Error inesperado");
+                return;
+            }
+
+            let mensaje = data.message;
+
+            if (data.mail) {
+                mensaje += "\n\n" + data.mail.mensaje;
+            }
+
+            alert(mensaje);
+
+            $('#update_Expediente').modal('hide');
+
+            location.reload();
+
+        }
+        catch (err) {
+
+            alert('Error de red o servidor: ' + err.message);
+
+        }
+
+    });
+
+</script>
+
+{% endblock modal %}

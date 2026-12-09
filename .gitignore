@@ -1,0 +1,19 @@
+# Entornos virtuales
+venv/
+.venv/
+nenv/
+
+# Variables de entorno
+.env
+.env.*
+
+# Archivos sensibles
+*.sqlite3
+
+# Cache Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Archivos de respaldo locales
+* copy*

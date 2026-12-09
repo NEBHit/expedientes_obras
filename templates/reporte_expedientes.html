@@ -1,0 +1,93 @@
+{% extends "layouts/layout.html" %}
+{% block contentCuerpo %}
+<link rel="stylesheet" href="static/reporte.css">
+
+<div class="container py-2">
+    <!-- ========================================= -->
+    <!-- FILTROS -->
+    <!-- ========================================= -->
+    <div class="card mb-4">
+        <div class="card-header text-white py-2">
+            <h1 class="font-headline-lg text-headline-lg-mobile text-on-surface"><i class="bi bi-clipboard-data mr-2"></i>Consulta de Expediente de Obra</h1>
+            <p class="text-body-md text-on-surface-variant mt-sm mb-0">Busque y visualice el historial detallado de los trámites activos y archivados.</p>
+        </div>
+        <div class="card-header bg-secondary text-white py-2">
+            <strong>FILTROS DE BÚSQUEDA</strong>
+        </div>
+        <div class="card-body">
+            <form method="get" action="/reporte_expedientes">
+                <input type="hidden" name="page" value="1">
+                <div class="form-group row mb-1">
+                    <div class="col-md-3 filtro-col">
+                        <label class="form-label font-weight-bold">NRO. EXPEDIENTE</label>
+                        <input class="form-control" type="number" name="nroExpedienteMesaEntrada" value="{{ filtros.nroExpedienteMesaEntrada if filtros is defined else '' }}">
+                    </div>
+                    <div class="col-md-2 filtro-col">
+                        <label class="form-label font-weight-bold">AÑO</label>
+                        <input class="form-control" type="number" name="anio" value="{{ filtros.anio if filtros is defined else '' }}">
+                    </div>
+                    <div class="col-md-2 filtro-col">
+                        <label class="form-label font-weight-bold">PARTIDA</label>
+                        <input class="form-control" name="nroPartida" value="{{ filtros.nroPartida if filtros is defined else '' }}">
+                    </div>
+                    <div class="col-md-2 filtro-col">
+                        <label class="form-label font-weight-bold">TIPO EXPEDIENTE</label>
+                        <select class="form-control" name="idTipoExpediente">
+                            <option value="">TODOS</option>
+                            {% for t in tiposExpedientes %}
+                                <option value="{{ t.idTipoExpediente }}" {% if filtros.idTipoExpediente == t.idTipoExpediente %} selected {% endif %}>
+                                    {{ t.nombre }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group col-md-3">
+                            <label>ESTADO ACTUAL DEL EXP.</label>
+                            <select name="idEstadoExpediente" class="form-control">
+                                <option value=""> TODOS </option>
+                                {% for e in estadosExpedientes %}
+                                    <option value="{{e.idEstadoExpediente}}"
+                                    {% if filtros.idEstadoExpediente == e.idEstadoExpediente %}
+                                        selected
+                                    {% endif %}
+                                    >
+                                    {{e.nombre}}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                    </div>
+                </div>
+                <div class="row mb-1">
+                    <div class="form-group col-md-3">
+                            <label>FECHA INGRESO SISTEMA DESDE</label>
+                            <input type="date" name="fechaDesde" class="form-control" value="{{ filtros.fechaDesde if filtros is defined else '' }}">
+                    </div>
+                    <div class="form-group col-md-3">
+                            <label>FECHA INGRESO SISTEMA HASTA</label>
+                            <input type="date" name="fechaHasta" class="form-control" value="{{ filtros.fechaHasta if filtros is defined else '' }}">
+                    </div>
+                    <div class="form-group col-md-2">
+                            <label>UBICACIÓN</label>
+                            <select name="enArchivo" class="form-control">
+                                <option value="">TODOS</option>
+                                <option value="NO" {% if filtros.enArchivo == 'NO' %}selected{% endif %}>EN OFICINA</option>
+                                <option value="SI" {% if filtros.enArchivo == 'SI' %}selected{% endif %}>EN ARCHIVO</option>
+                            </select>
+                    </div>
+                    <div class="col-md-4 filtros-botones filtro-col d-flex align-items-end">
+                        <a href="/reporte_expedientes" class="btn btn-outline-primary boton-filtro mr-2" style="width: 120px; height: 38px; margin-top: 0; margin-bottom: 0;"><i class="bi bi-arrow-counterclockwise mr-1"></i>Limpiar</a>
+                        <button type="submit" class="btn btn-primary " style="width: 120px; height: 38px; margin-top: 0; margin-bottom: 0;"><i class="bi bi-search mr-1"></i>Filtrar</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <!-- ========================================= -->
+        <!-- RESULTADOS -->
+        <!-- ========================================= -->
+         {% if expedientes is defined %}
+           {% include "listar_reporteExpedientes.html" %}
+        {% endif %}
+    </div>  
+</div>   
+
+{% endblock %}

@@ -1,0 +1,157 @@
+<!--Template para mostrar tablas dinamicamente-->
+<!--template generico para tablas tubaladas. Se deben respetar los parametros-->
+<!--template generico. Se deben respetar los parametros-->
+<!--Este template generico el campo id no se muestra al usuario, son claves internas, no publicas. para que los botones modales funcionen deben 
+coorectamente estos deben poder recibir los campos que se pasan como parametro, si se desea pasar mas campos se debe crear otro template o bien 
+desde js cargar por ajax los valores a mostrar en los modales segun el caso  -->
+{% macro mostrar_tabla(titulo, nomBtnAdd, nomtabla, columnas, valores, request, page, total_pages, total_registros, filtros) %}
+<!--la macro debe recibir:
+    titulo = describe lo que se muestra,. Ej: Listado de Personas
+    nombtabla = nombre de la tabla que se consulta. Ej: Persona
+    columnas =  diccionario con los nombres que deben aparecer en cada columna (encabezado de tabla)
+    valores = diccionario con los valores que se cargan en cada columna (Filas de las tablas)
+    request = solicitud HTTP actual (acceso al contexto de la página actual)
+
+    Ojo! este template usa app.js para los botones de agregar, modificar y eliminar para abrir ventanas modales
+-->
+    
+<div class="card container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 mb-2">
+        <div class="barra-referencias d-inline-flex flex-wrap align-items-center mb-1">
+            <span class="mr-3"><i class="icon-edit mr-1"></i>Modificar</span>
+            <span class="mr-3"><i class="icon-refresh mr-1"></i>Reactivar</span>
+            <span class="mr-3"><i class="bi bi-archive mr-1"></i>Archivar</span>
+            <span><span class="badge badge-archivo"><i class="bi bi-archive-fill mr-1"></i>EN ARCHIVO</span></span>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary mb-1" data-toggle="collapse"
+            data-target="#guiaReferenciasReporteExp" aria-expanded="false"
+            aria-controls="guiaReferenciasReporteExp" title="Ver guía de estados y botones">
+            <i class="bi bi-question-circle mr-1"></i> Referencias
+        </button>
+    </div>
+
+    <div class="collapse mb-3" id="guiaReferenciasReporteExp">
+        <div class="guia-referencias p-3 rounded">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong><i class="bi bi-info-circle-fill mr-1 text-info"></i> Guía rápida de acciones y estados</strong>
+                <button type="button" class="close" data-toggle="collapse" data-target="#guiaReferenciasReporteExp" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <ul class="mb-0 pl-3">
+                <li class="mb-1"><i class="icon-edit mr-1"></i> <strong>Modificar:</strong> expediente <strong>en trámite</strong> (ciclo abierto).</li>
+                <li class="mb-1"><i class="icon-refresh mr-1"></i> <strong>Reactivar:</strong> expediente <strong>finalizado</strong>. Abre un nuevo ciclo; si estaba en archivo, <strong>vuelve automáticamente a oficina</strong> y registra la fecha de recuperación.</li>
+                <li class="mb-1"><i class="bi bi-archive mr-1"></i> <strong>Archivar:</strong> expediente <strong>finalizado en oficina</strong>. Lo marca como <strong>EN ARCHIVO</strong> en el último ciclo finalizado con una descripción opcional.</li>
+                <li><span class="badge badge-archivo mr-1"><i class="bi bi-archive-fill mr-1"></i>EN ARCHIVO</span> (fila destacada en celeste): expediente guardado en archivo físico. Pasando el mouse sobre la etiqueta se muestra la fecha y aclaración.</li>
+            </ul>
+        </div>
+    </div>
+
+            <div class="card-header bg-secondary d-flex justify-content-between"> 
+                <span><i class="bi bi-list-ul mr-2"></i>EXPEDIENTES</span>
+                <span>{{ total_registros }} expediente(s)</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover rounded-top"  border="0" cellspacing="1" cellpadding="4" width="100%" > 
+                    <thead>
+                        <tr>
+                            <th class="table-warning" width="1%" ></th>
+                            <!--<th class="table-warning" width="10" ></th>-->
+                            <!--completo el encabezado de la tabla dinamicamente-->
+                            {% for col in columnas %}
+                                <th class="table-warning" scope="col"  width="950">{{ col.nombre}}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody >
+                        {% set stylo = "table-warning" %}
+                        <!--completo las filas de la tabla dinamicamente-->
+                        {% for valor in valores %}
+                        <tr class="{% if valor.enArchivo %}tr-archivada{% endif %}">
+                            <!--botones según estado del ciclo y archivo -->
+                            <td class="{{stylo}}" width="1%" style="white-space: nowrap;">
+                                {% if valor.cicloActivo %}
+                                <button type="button" class="btn btn-sm p-1" data-toggle="modal" data-target="#update_{{nomtabla}}"
+                                    data-id="{{ valor.id}}" data-nrolegajo="{{ valor.nroLegajo }}"
+                                    data-nroexpediente="{{ valor.nroExpediente }}" data-nropermiso="{{ valor.nroPermiso }}"
+                                    data-idtipoexpediente="{{ valor.idTipoExpediente}}"
+                                    data-tiposobra="{{ valor.tiposObra }}" data-nropartida="{{ valor.nroPartida }}"
+                                    data-catastrorafam="{{ valor.catastroRafam}}"
+                                    data-nroexpedientemesaentr="{{ valor.nroExpedienteMesaEntrada }}"
+                                    data-aniomesaentr="{{ valor.anioMesaEntrada }}" data-sucesion="{{ valor.sucesion }}"
+                                    data-observaciones="{{ valor.observaciones }}"
+                                    data-idestadoexpediente="{{ valor.idEstadoExpediente }}"
+                                    data-idtipopago="{{ valor.idTipoPago}}" data-cantcuotas="{{ valor.cantCuotas}}"
+                                    data-fechapagocta1="{{ valor.fechaPagoPrimerCta}}"
+                                    data-fechaultimacta="{{ valor.fechaPagoUltimaCta}}"
+                                    data-fechapagocdo="{{ valor.fechaPagoContado}}"
+                                    data-idinspector="{{ valor.idInspector}}"
+                                    data-idestadoinspeccion="{{ valor.idEstadoInspeccion}}"
+                                    data-idciclo="{{ valor.idCiclo}}" data-finalizado="{{ valor.esFinalizado }}"
+                                    title="Modificar {{nomtabla}}"><i class='icon-edit icono-pequeno'></i></button>
+                                {% else %}
+                                <button type="button" class="btn btn-sm p-1" data-toggle="modal" data-target="#update_{{nomtabla}}Finalizado"
+                                    data-id="{{ valor.id}}" data-nrolegajo="{{ valor.nroLegajo }}"
+                                    data-nroexpediente="{{ valor.nroExpediente }}" data-nropermiso="{{ valor.nroPermiso }}"
+                                    data-idtipoexpediente="{{ valor.idTipoExpediente}}"
+                                    data-tiposobra="{{ valor.tiposObra }}" data-nropartida="{{ valor.nroPartida }}"
+                                    data-catastrorafam="{{ valor.catastroRafam}}"
+                                    data-nroexpedientemesaentr="{{ valor.nroExpedienteMesaEntrada }}"
+                                    data-aniomesaentr="{{ valor.anioMesaEntrada }}" data-sucesion="{{ valor.sucesion }}"
+                                    data-observaciones="{{ valor.observaciones }}"
+                                    data-idestadoexpediente="{{ valor.idEstadoExpediente }}"
+                                    data-idtipopago="{{ valor.idTipoPago}}" data-cantcuotas="{{ valor.cantCuotas}}"
+                                    data-fechapagocta1="{{ valor.fechaPagoPrimerCta}}"
+                                    data-fechaultimacta="{{ valor.fechaPagoUltimaCta}}"
+                                    data-fechapagocdo="{{ valor.fechaPagoContado}}"
+                                    data-idinspector="{{ valor.idInspector}}"
+                                    data-idestadoinspeccion="{{ valor.idEstadoInspeccion}}"
+                                    data-idciclo="{{ valor.idCiclo}}" data-finalizado="{{ valor.esFinalizado }}"
+                                    data-enarchivo="{{ '1' if valor.enArchivo else '0' }}"
+                                    data-fechaarchivo="{{ valor.fechaArchivo or '' }}"
+                                    data-obsarchivo="{{ valor.observacionArchivo or '' }}"
+                                    title="Reactivar {{nomtabla}}{% if valor.enArchivo %} (recupera de archivo){% endif %}"><i class='icon-refresh icono-pequeno'></i></button>
+                                {% if not valor.enArchivo %}
+                                <button type="button" class="btn btn-sm p-1" data-toggle="modal" data-target="#archivar_{{nomtabla}}"
+                                    data-id="{{ valor.id }}"
+                                    data-nrolegajo="{{ valor.nroLegajo }}"
+                                    data-nroexpediente="{{ valor.nroExpediente }}"
+                                    data-propietario="{{ valor.propietarioPpal }}"
+                                    title="Enviar a Archivo"><i class='bi bi-archive icono-pequeno'></i></button>
+                                {% endif %}
+                                {% endif %}
+                            </td>
+                            <!--<td class="{{stylo}}"  width="10" >
+                                <button type="button" class="btn" data-toggle="modal" data-target="#visualizar_{{nomtabla}}_EstadoExpediente" data-id="{{ valor.id }}"  title="Visualizar Estados {{nomtabla}}"><i class='bi bi-journal-text icono-pequeno'></i></button>
+                            </td>-->
+                            {%for clave, dato in valor.items() %}
+                                
+                                {% if loop.index > 1 and loop.index < 8 %}
+                                    <td class="{% if valor.enArchivo %}fila-archivada{% else %}table-secondary{% endif %}" scope="col" width="950">
+                                        {{ dato }}
+                                        {% if clave == 'estado' and valor.enArchivo %}
+                                        <div>
+                                            <span class="badge badge-archivo mt-1"
+                                                title="Archivado el {{ valor.fechaArchivo }}{% if valor.observacionArchivo %} - {{ valor.observacionArchivo }}{% endif %}">
+                                                <i class="bi bi-archive-fill mr-1"></i>EN ARCHIVO
+                                            </span>
+                                        </div>
+                                        {% endif %}
+                                    </td>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <!-- ========================================= -->
+            <!-- PAGINACIÓN -->
+            <!-- ========================================= -->
+            <div class="card-footer">
+                {% import "paginacion.html" as pag %}
+                {{pag.paginacion(page,total_pages,'/reporte_expedientes',filtros)}}
+            </div>
+    </div>
+{% endmacro %}
+

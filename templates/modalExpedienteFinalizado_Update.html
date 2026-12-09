@@ -1,0 +1,270 @@
+{% block modal %}
+{% set sufijo = "Fin" %}
+<div class="modal fade" id="update_ExpedienteFinalizado" tabindex="-1" role="dialog" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="basicModal" aria-hidden="true">
+    <div class="modal-dialog modal-xl ">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="myModalLabel">Actualizar Expediente Finalizado</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
+            </div>
+            <form id="formExpedienteFinalizadoUpdate" method="post" enctype="multipart/form-data"> 
+                <input type="hidden" id="IDEXPEDIENTEFinHIDDEN" name="IDEXPEDIENTEFinHIDDEN"/>
+                <div class="modal-body">
+                    <div class="container contenido">
+                        <!-- Content Wrapper -->
+                        <div id="content-wrapper" class="d-flex flex-column">
+                            <!-- Main Content -->
+                            <div id="content">
+                                <div id="accordion">
+                                    <!-- ========== BLOQUE EXPEDIENTE ========== -->
+                                    {% include 'expediente/bloque_expedienteFinalizado.html' %}
+                                    <!-- ========== BLOQUE PROPIETARIOS ========== -->
+                                    {% include 'expediente/bloque_propietario.html' %}
+                                    <!-- ========== BLOQUE PROFESIONALES ========== -->
+                                    {% include 'expediente/bloque_profesional.html' %}
+                                </div>    
+                            </div>    
+                    
+                            <div class="modal-footer">
+                                <button type="button" class="cancela btn btn-default" data-dismiss="modal">Cerrar</button>
+                                <button type="submit" class="acepta btn " id="modificar_Expediente" >Actualizar</button>
+                            </div>
+                        <!-- /.container-fluid -->
+                        </div>
+                    <!-- End of Main Content -->	
+                    </div>
+                <!-- end of body block -->
+                </div>
+            </form>   
+        </div>
+    </div>
+</div>
+
+<script>
+
+    // =========================================================
+    // SUBMIT REACTIVAR EXPEDIENTE
+    // =========================================================
+    document.getElementById('formExpedienteFinalizadoUpdate').addEventListener('submit', async function (e) {
+
+        e.preventDefault();
+
+        const sufijo = "Fin";
+
+        // =====================================================
+        // VALIDACIONES
+        // =====================================================
+
+        if (!leerTiposSeleccionados(sufijo)) return;
+
+       // if (!validarCombinacionesTipoExpTipoObraAntesDeEnviar(sufijo)) return;
+
+        if (!validarEstadoExpediente(sufijo)) return;
+
+
+        // =====================================================
+        // FORM DATA
+        // =====================================================
+
+        const form = e.target;
+
+        const formData = new FormData(form);
+
+
+        // =====================================================
+        // ELIMINAR CAMPOS GENÉRICOS VACÍOS
+        // =====================================================
+
+        const keysToDelete = [];
+
+        for (const [key, value] of formData.entries()) {
+
+            if (value === "") {
+                keysToDelete.push(key);
+            }
+
+        }
+
+        keysToDelete.forEach(key => formData.delete(key));
+
+
+        // =====================================================
+        // ID EXPEDIENTE
+        // =====================================================
+
+        const id = document.getElementById(
+            'IDEXPEDIENTEFinHIDDEN'
+        ).value;
+
+
+        // =====================================================
+        // ESTADO NUEVO
+        // =====================================================
+
+       /* const idEstado = document.getElementById(
+            'idEstadoExpedienteFin'
+        ).value;
+*/
+
+        // =====================================================
+        // VALIDACIÓN DEL ADJUNTO
+        // =====================================================
+        // En una reactivación siempre estamos creando un nuevo
+        // estado para el nuevo ciclo.
+        //
+        // Si el estado seleccionado requiere PDF, se valida acá.
+
+        if (!validarAdjuntoAntesDeEnviar(sufijo)) {
+            return;
+        }
+
+
+        // =====================================================
+        // NORMALIZAR CAMPOS VACÍOS
+        // =====================================================
+
+        if (!formData.get("observacionesFin")) {
+            formData.set("observacionesFin", "");
+        }
+
+        if (!formData.get("cantCuotasFin")) {
+            formData.delete("cantCuotasFin");
+        }
+
+        if (!formData.get("fechaPagoPrimerCtaFin")) {
+            formData.delete("fechaPagoPrimerCtaFin");
+        }
+
+        if (!formData.get("fechaPagoUltimaCtaFin")) {
+            formData.delete("fechaPagoUltimaCtaFin");
+        }
+
+        if (!formData.get("fechaPagoContadoFin")) {
+            formData.delete("fechaPagoContadoFin");
+        }
+
+
+        // =====================================================
+        // ARMAR ARRAYS PROPIETARIOS / PROFESIONALES
+        // =====================================================
+
+        const propietarios = [];
+
+        const profesionales = [];
+
+
+        for (const pair of formData.entries()) {
+
+            const key = pair[0];
+
+            const value = pair[1];
+
+
+            if (key.startsWith("propFin")) {
+
+                propietarios.push(value);
+
+            }
+
+
+            if (key.startsWith("profFin")) {
+
+                profesionales.push(value);
+
+            }
+
+        }
+
+
+        // =====================================================
+        // AGREGAR ARRAYS JSON
+        // =====================================================
+
+        formData.append(
+            "propietarios",
+            JSON.stringify(propietarios)
+        );
+
+        formData.append(
+            "profesionales",
+            JSON.stringify(profesionales)
+        );
+
+
+        // =====================================================
+        // REACTIVAR
+        // =====================================================
+
+        try {
+
+            const response = await fetch(`/expediente/${id}/reactivar`,
+                {
+                    method: "PUT",
+                    body: formData
+                }
+            );
+
+
+            const data = await response.json();
+
+
+            // =================================================
+            // ERROR
+            // =================================================
+
+            if (!response.ok) {
+
+                alert(
+                    data.error ||
+                    data.message ||
+                    "Error inesperado"
+                );
+
+                return;
+            }
+
+
+            // =================================================
+            // ÉXITO
+            // =================================================
+
+            let mensaje = data.message;
+
+
+            if (data.mail) {
+
+                mensaje +=
+                    "\n\n" +
+                    data.mail.mensaje;
+
+            }
+
+
+            alert(mensaje);
+
+
+            // Cerrar modal
+
+            $('#update_ExpedienteFinalizado').modal('hide');
+
+
+            // Recargar listado
+
+            location.reload();
+
+
+        }
+        catch (err) {
+
+            alert(
+                'Error de red o servidor: ' +
+                err.message
+            );
+
+        }
+
+    });
+
+</script>
+
+{% endblock modal %}

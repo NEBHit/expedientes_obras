@@ -1,0 +1,79 @@
+{% extends "layouts/layout.html" %}
+{% block contentCuerpo %}
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+
+<br>
+<div class="container card shadow mb-4">
+    
+    <div class="row">
+        <div class="col-lg-12">
+            <p>
+            <header class="mb-xl">
+                <h1 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface">Consulta de Expedientes</h1>
+                <p class="text-body-md text-on-surface-variant mt-sm">Busque y visualice el historial detallado de los expedientes activos y archivados.</p>
+            </header>
+            <hr  style="height:3px; color: #f05ba5; background-color: #f05ba5; width:100%; text-align: left; margin-left: 0px;" /> 
+        </div>
+    </div>
+    <br>
+    
+    <div class="card shadow-sm border-1 mb-4">
+        <div class="card-header bg-secondary text-white py-2 "><strong>FILTROS DE BÚSQUEDA</strong></div>
+        
+        <div class="card-body">
+            <form method="get" action="/reporte_historialEstadosExpediente">
+                    <input type="hidden" name="page" value="1">
+                    <div class="form-group row mb-1">
+                        <div class="col-md-3">
+                            <label>NRO. EXPEDIENTE M. DE ENTRADA </label>
+                            <input type="number" name="nroExpedienteMesaEntrada" class="form-control" value="{{ filtros.nroExpedienteMesaEntrada if filtros is defined else '' }}">
+                        </div>
+                         <div class="form-group col-md-2">
+                            <label>AÑO</label>
+                            <input type="number" name="anio" class="form-control" value="{{ filtros.anio if filtros is defined else '' }}">
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label>PARTIDA</label>
+                            <input type="number" name="nroPartida" class="form-control" value="{{ filtros.nroPartida if filtros is defined else '' }}">
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label>TIPO EXP.</label>
+                            <select name="idTipoExpediente" class="form-control">
+                                <option value=""> TODOS </option>
+                                {% for t in tiposExpedientes %}
+                                    <option value="{{t.idTipoExpediente}}"
+                                    {% if filtros.idTipoExpediente == t.idTipoExpediente %}
+                                        selected
+                                    {% endif %}
+                                    >
+                                    {{t.nombre}}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-1">
+                        <div class="col-12 d-flex justify-content-center">
+                            <button type="button" class="cancela btn btn-default mr-2 " id="btnLimpiarFiltros"><span class="material-symbols-outlined">filter_alt_off</span> Limpiar Filtros</button>
+                            <button type="submit" class="acepta btn btn-success  flex items-center gap-sm bg-primary-container hover:bg-primary text-on-primary-container font-label-lg px-xl py-md rounded-lg shadow-sm active:scale-95 transition-all" ><span class="material-symbols-outlined">search</span> Aplicar Filtro</button>
+                        </div>
+                    </div>
+            </form>
+        </div>
+    </div>
+    <div class="card shadow-sm border-1 mb-4">   
+        <!-- HISTORIAL ESTADOS EXPEDIENTE -->
+        {% if expedientes is defined %}
+            {% include "listar_reporteHistorialEstadosExpediente.html" %}
+        {% endif %}
+    </div>  
+</div>   
+
+<script>
+    document.getElementById("btnLimpiarFiltros").addEventListener("click", function() {
+        window.location.href = "/reporte_historialEstadosExpediente";
+    });
+</script>
+{% endblock %}

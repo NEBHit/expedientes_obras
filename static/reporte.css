@@ -1,0 +1,135 @@
+    :root {
+        --primary: #fa51b9; 
+        --primary-dark: #e666b5;
+        --bg: #fff8ef;
+        --header: #b6b0b4;
+    }
+
+    .card {
+        border: none;
+        border-radius: 14px;
+        box-shadow: 0 .2rem .8rem rgba(0, 0, 0, .08);
+    }
+
+    .card-header {
+        background: var(--header);
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        border-color: var(--primary);
+    }
+
+    .btn-primary:hover {
+        background: var(--primary-dark);
+        border-color: var(--primary-dark);
+    }
+
+    .btn-outline-primary {
+        color: var(--primary);
+        border-color: var(--primary);
+    }
+
+    .btn-outline-primary:hover {
+        background: var(--primary);
+        color: #fff;
+    }
+
+    .table thead th {
+        background: var(--header) !important;
+        color: #fff;
+    }
+
+    .form-control:focus,
+    .custom-select:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 .2rem rgba(248, 6, 155, .2);
+    }
+
+    .badge {
+        font-size: .82rem;
+        padding: .55em .8em;
+    }
+
+    .table-hover tbody tr:hover {
+        background: #fff0f8;
+    }
+
+    .collapse-cell {
+        background: #fcfcfc;
+    }
+
+    .page-item.active .page-link {
+        background: var(--primary);
+        border-color: var(--primary);
+    }
+
+    .page-link {
+        color: var(--primary);
+    }
+
+    .filtro-col {
+        margin-bottom: 15px;
+    }
+
+    .boton-filtro {
+        margin-bottom: 8px;
+    }
+
+    .filtros-botones {
+        padding-top: 0;
+    }
+
+    /* =========================================================
+    COLORES DE ESTADOS EN LA TABLA PARA ESTADISTICA
+    ========================================================= */
+
+    .tabla-estados tbody td.kpi-estado-primary {
+        background-color: #e7f1ff !important;
+        color: #0056b3 !important;
+        border-left: 5px solid #007bff;
+    }
+
+    .tabla-estados tbody td.kpi-estado-success {
+        background-color: #e8f5ec !important;
+        color: #1e7e34 !important;
+        border-left: 5px solid #28a745;
+    }
+
+    .tabla-estados tbody td.kpi-estado-danger {
+        background-color: #fbeaec !important;
+        color: #bd2130 !important;
+        border-left: 5px solid #dc3545;
+    }
+
+    .tabla-estados tbody td.kpi-estado-warning {
+        background-color: #fff4d6 !important;
+        color: #856404 !important;
+        border-left: 5px solid #ffc107;
+    }
+
+    .tabla-estados tbody td.kpi-estado-info {
+        background-color: #e5f7fa !important;
+        color: #117a8b !important;
+        border-left: 5px solid #17a2b8;
+    }
+
+    .tabla-estados tbody td.kpi-estado-secondary {
+        background-color: #e2e3e5 !important;
+        color: #495057 !important;
+        border-left: 5px solid #6c757d;
+    }
+
+    .tabla-estados tbody td.kpi-estado-dark {
+        background-color: #e1e1e1 !important;
+        color: #343a40 !important;
+        border-left: 5px solid #343a40;
+    }
+
+    /* Texto de los estados */
+    .tabla-estados tbody td[class*="kpi-estado-"] {
+        font-weight: 600;
+        vertical-align: middle;
+    }

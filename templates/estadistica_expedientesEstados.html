@@ -1,0 +1,209 @@
+{% extends "layouts/layout.html" %}
+{% block contentCuerpo %}
+<link rel="stylesheet" href="static/reporte.css">
+<link rel="stylesheet" href="static/estadistica.css">
+
+<div class="container py-4">
+    <!-- ========================================= -->
+    <!-- FILTROS -->
+    <!-- ========================================= -->
+    <div class="card mb-4">
+        <div class="card-header text-white py-2">
+            <h1 class="font-headline-lg text-headline-lg-mobile text-on-surface"><i class="bi bi-clipboard-data mr-2"></i>Estadística de Expediente de Obra por Estados</h1>
+            <p class="text-body-md text-on-surface-variant mt-sm mb-0">Busque y visualice el historial detallado de los trámites activos y archivados.</p>
+        </div>
+        <div class="card-header bg-secondary text-white py-2">
+            <strong>FILTROS DE BÚSQUEDA</strong>
+        </div>
+        <div class="card-body">
+            <form method="get" action="/reporte_estadistico_estados">
+                <div class="row">
+                    <div class="col-md-4 filtro-col">
+                        <label>FECHA EN QUE CAMBIO EL ESTADO: DESDE</label>
+                        <input type="date" name="fechaDesde" class="form-control" value="{{ filtros.fechaDesde if filtros is defined else '' }}">
+                    </div>
+                    <div class="col-md-4 filtro-col">
+                        <label>FECHA EN QUE CAMBIO EL ESTADO: HASTA</label>
+                        <input type="date" name="fechaHasta" class="form-control" value="{{ filtros.fechaHasta if filtros is defined else '' }}">
+                    </div>
+                    <div class="col-md-4 d-flex flex-column justify-content-end">
+                        <a href="/reporte_estadistico_estados" class="btn btn-outline-primary btn-block boton-filtro mb-2"><i class="bi bi-arrow-counterclockwise mr-1"></i>
+                            Limpiar
+                        </a>
+                        <button type="submit" class="btn btn-primary btn-block"><i class="bi bi-search mr-1"></i>
+                            Filtrar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>    
+    <!-- ============================================
+         TARJETAS SUPERIOR CON RESUMEN DE CANTIDADES 
+         ============================================
+    -->
+    <div class="card" style="background-color: #f8f3e8;">
+        <div class="card-header bg-secondary text-white py-2">
+            <strong>ESTADÍSTICA</strong>
+        </div>   
+        <BR> 
+        <div class="row mb-4">
+            <div class="col-md-3 d-flex">
+                <div class="card shadow-sm w-100 kpi-card">
+                    <div class="card-body text-center">
+                        <div class="kpi-icon">
+                            <i class="bi bi-list-check"></i>
+                        </div>
+                        <div class="kpi-title">
+                            TOTAL DE ESTADOS
+                        </div>
+                        <div class="kpi-value">
+                            {{ estadisticas|length }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 d-flex">
+                <div class="card shadow-sm w-100 kpi-card">
+                    <div class="card-body text-center">
+                        <div class="kpi-icon">
+                            <i class="bi bi-arrow-repeat"></i>
+                        </div>
+                        <div class="kpi-title">
+                            TOTAL MOVIMIENTOS
+                        </div>
+                        <div class="kpi-value">
+                            {{ total_movimientos }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 d-flex">
+                <div class="card shadow-sm w-100 kpi-card kpi-estado-dark">
+                    <div class="card-body text-center">
+                        <div class="kpi-icon">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+                        <div class="kpi-title">
+                            EXPEDIENTES FINALIZADOS
+                        </div>
+                        <div class="kpi-value">
+                            {{ expedientes_finalizados }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 d-flex">
+                <div class="card shadow-sm w-100 kpi-card kpi-estado-{{ color_estado_mayor }}">
+                    <div class="card-body text-center">
+                        <div class="kpi-icon">
+                            <i class="bi bi-bar-chart-line"></i>
+                        </div>
+                        <div class="kpi-title">
+                            ESTADO MÁS UTILIZADO
+                        </div>
+                        <div class="kpi-value">
+                            {{ estado_mayor }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ===================
+             TABLA RESUMEN     
+            =================== -->
+        <hr>
+        <div class="container-fluid d-flex justify-content-center">
+            <table class="table table-sm table-bordered tabla-estados" style="width:70%; margin-bottom:20px;">
+                    <thead>
+                        <tr>
+                            <th class="col-estado">ESTADO</th>
+                            <th class="col-cantidad">CANTIDAD DE EXPEDIENTES</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in estadisticas %}
+                        <tr>
+                            <td class="kpi-estado-{{ item.colorBadge }}">{{ item.estado }}</td>
+                            <td class="col-cantidad">{{ item.cantidad }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+            </table>
+        </div>
+        <!-- ===================
+             GRAFICO CANVAS     
+             ===================-->
+        <div  style="height:350px;">
+            <canvas id="graficoEstados"></canvas>
+        </div>
+        <hr>
+    </div>
+</div>    
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const estados = {{ estados|tojson|safe }};
+    const cantidades = {{ cantidades|tojson|safe }};
+    const colores = {{ colores|tojson|safe }};
+
+    new Chart(document.getElementById('graficoEstados'), {
+        type: 'bar',
+        data: {
+            labels: estados,
+            datasets: [{
+                label: 'CANTIDAD DE EXPEDIENTES',
+                data: cantidades,
+                borderWidth: 1,
+                backgroundColor: colores,
+                borderColor: colores,
+                borderRadius: 6,
+                categoryPercentage: 0.8,
+                barPercentage: 0.7,
+                maxBarThickness: 30
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            plugins: {
+                legend: {display: false},
+                title: {
+                    display: true,
+                    text: 'GRÁFICO EXPEDIENTES POR ESTADO',
+                    color: '#212529',
+                    font: {
+                        size: 20,
+                        weight: 'bold'
+                    },
+                    padding: {
+                        top: 10,
+                        bottom: 20
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    ticks: {
+                        font: {
+                            weight: 'bold'
+                        }
+                    }
+                },
+                x: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0,
+                        font: {
+                            weight: 'bold'
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+
+{% endblock %}

@@ -1,0 +1,31 @@
+{% block modal %}
+<div class="modal fade" id="delete_Inspector" tabindex="-1" role="dialog" aria-labelledby="basicModal" aria-hidden="true">
+    <div class="modal-dialog modal-lg ">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="exampleModalLabel">Eliminar Inspector</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <input type="hidden" id="IDINSPECTORDelHIDDEN" name="IDINSPECTORDelHIDDEN" value=""/>
+            <div class="modal-body">
+              <fieldset class="form-group">
+                <h2 class="modal-title2" class="text-center text-muted" id="tituloEliminarInspector">¿Estas seguro de eliminar el Inspector seleccionado?</h2> 
+              </fieldset>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="cancela btn btn-default" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="acepta btn" id="eliminar_Inspector">Eliminar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>  
+    document.getElementById("eliminar_Inspector").addEventListener("click", () => {
+        const id = document.getElementById("IDINSPECTORDelHIDDEN").value;
+        //app.js
+        eliminarEntidad(`/inspector/${id}`, "El Inspector ha sido eliminado exitosamente.");
+    });
+</script>
+
+{% endblock modal %}

@@ -1,0 +1,308 @@
+ <style>
+    .bloque-deshabilitado {
+        opacity: 0.55;
+        background-color: #e9ecef;
+        pointer-events: none;
+    }
+ </style>
+ <!--Bloque Expediente Finalizado-->
+ <!---Este bloque recibi un sufijo con los valores
+    sufijo="" para indicar que lo incluyo modalExpediente_Add.html
+    sufijo="Fin" para indicar que lo incluyo modalExpediente_Update.html
+    El sufijo se concatena a los name y id de cada etiqueta para diferenciarlos 
+ -->
+    <!--Bloque Historico del Expediente Finalizado-->
+                                <div class="card shadow-sm mb-4">
+                                    <div class="card-header bg-secondary text-white  py-2 mb-2" style="letter-spacing:1px;">
+                                        <strong>DATOS EXPEDIENTE FINALIZADO</strong> 
+                                    </div>
+			                        <div class="card-body">
+                                        <div id="alertaEnArchivoFin" class="alert alert-info mb-3" style="display:none; font-size: 0.95rem;">
+                                            <i class="bi bi-archive-fill mr-1"></i>
+                                            <strong>Este expediente se encuentra EN ARCHIVO.</strong>
+                                            <span id="detalleArchivoFin"></span>
+                                            Al reactivarlo, pasará automáticamente a oficina en un nuevo ciclo.
+                                        </div>
+			  	                        <fieldset class="form-group">
+                                                <div class="row justify-content-end">
+                                                        <div class="form-group col-md-4 mb-2">
+                                                            <label for="nombre"><strong>NRO. LEGAJO *</strong> </label>
+                                                            <input type="text" class="form-control solo-numeros" align="left" title="Nro. Expediente" name="nroLegajo{{ sufijo }}1" id="nroLegajo{{ sufijo }}1" placeholder="Nro. Expediente" autocomplete="off"  disabled />
+                                                        </div>
+                                                </div>
+                                                <div class="row justify-content-end">
+                                                        <div class="form-group col-md-4 mb-2">
+                                                            <label for="nombre"><strong>NRO. EXPEDIENTE </strong> </label>
+                                                            <input type="text" class="form-control solo-numeros" align="left" title="Nro. Expediente" name="nroExpediente{{ sufijo }}1" id="nroExpediente{{ sufijo }}1" placeholder="No generado" autocomplete="off"  disabled/>
+                                                        </div>
+                                                </div>
+                                                <div class="row justify-content-end">
+                                                        <div class="form-group col-md-4 mb-2">
+                                                            <label for="nombre"><strong>NRO. PERMISO </strong> </label>
+                                                            <input type="text" class="form-control solo-numeros" align="left" title="Nro. Permiso" name="nroPermiso{{ sufijo }}1" id="nroPermiso{{ sufijo }}1" placeholder="No generado" autocomplete="off"  disabled/>
+                                                        </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="form-group col-md-3 mb-2">
+                                                        <label for="nombre"><strong>TIPO DE EXPEDIENTE *</strong> </label>
+                                                        <select name="idTipoExpediente{{ sufijo }}1" id="idTipoExpediente{{ sufijo }}1" class="form-control" disabled >
+                                                            {% for tipo in tiposExpedientes %}
+                                                                <option value="{{ tipo.idTipoExpediente }}">{{ tipo.nombre }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                    <div class="form-group col-md-3 mb-2">
+                                                        <label for="nombre"><strong>PARTIDA *</strong> </label>
+                                                        <input type="number" class="form-control" align="left" title="Partida" name="nroPartida{{ sufijo }}1" id="nroPartida{{ sufijo }}1" placeholder="Partida *"  min="0" step="1" max="9999999" disabled/>
+                                                    </div>
+                                                    <!-- ALERTA si Partida no existe en Rafam-->
+                                                    <div id="alertaPartida{{ sufijo }}" name="alertaPartida{{ sufijo }}" 
+                                                        class="form-group alert alert-danger col-md-6 mb-2 " 
+                                                        style="display:none; font-size:  1rem; line-height:1.3;">
+                                                    </div>
+                                                    <!-- DATOS CATASTRALES -->
+                                                    <div id="datosCatastrales{{ sufijo }}" name="datosCatastrales{{ sufijo }}" class="form-group col-md-6 mb-2">
+                                                        <input type="hidden" class="form-control" value="" id="catastroRafamHidden{{ sufijo }}" name="catastroRafamHidden{{ sufijo }}" />
+                                                    </div>
+                                                </div> 
+                                                <div class="row">
+                                                    <div class="form-group col-md-12 mb-2">
+                                                        <label for="nombre">
+                                                            <strong>TIPO DE OBRA *</strong>
+                                                        </label>
+
+                                                        <div id="tiposObrasContainer{{ sufijo }}1"
+                                                            class="bloque-deshabilitado"
+                                                            style="border: 1px solid #ccc; padding: 10px; border-radius: 4px;">
+
+                                                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 5px;">
+
+                                                                {% for tipo in tiposObras %}
+                                                                    <div class="form-check">
+                                                                        <input class="form-check-input tipo-obra-check"
+                                                                            type="checkbox"
+                                                                            name="tiposObra{{ sufijo }}1"
+                                                                            value="{{ tipo.idTipoObra }}"
+                                                                            id="tipoObra{{ sufijo }}1_{{ tipo.idTipoObra }}"
+                                                                            disabled
+                                                                        >
+
+                                                                        <label class="form-check-label"
+                                                                            for="tipoObra{{ sufijo }}1_{{ tipo.idTipoObra }}">
+                                                                            {{ tipo.nombre }}
+                                                                        </label>
+                                                                    </div>
+                                                                {% endfor %}
+
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                  
+                                                <div class="row">
+                                                    <div class="form-group col-md-3 mb-2">
+                                                        <label for="nombre"><strong>NRO. EXPEDIENTE M. DE ENTRADA *</strong> </label>
+                                                        <input type="text" class="form-control" align="left" title="Nro. Expediente Mesa Entrada" name="nroExpedienteMesaEntrada{{ sufijo }}1" id="nroExpedienteMesaEntrada{{ sufijo }}1" placeholder="Nro. Expediente Mesa Entrada*" oninput="this.value=this.value.toUpperCase()" maxlength="100" disabled/>
+                                                    </div>
+                                                    <div class="form-group col-md-3 mb-1">
+                                                        <label for="descripcion"><strong>AÑO INGRESO M.ENTRADA * </strong> </label>
+                                                        <input type="number" name="anioMesaEntrada{{ sufijo }}1" class="form-control" id="anioMesaEntrada{{ sufijo }}1" title="Año Ingreso Mesa de Entrada" placeholder="Ej: 2025"  min="2000" size="4" disabled/>
+                                                    </div>
+                                                    <div class="form-group col-md-3 mb-1">
+                                                        <label for="descripcion"><strong>SUCESION * </strong> </label>
+                                                        <select name="sucesion{{ sufijo }}1" id="sucesion{{ sufijo }}1" class="form-control" disabled>
+                                                            <option value="1" >SI</option>
+                                                            <option value="0" selected>NO</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <P></P>
+                                                <div class="row">
+                                                    <div class="form-group col-md-12">
+                                                        <label for=""><strong>OBSERVACIONES DEL EXPEDIENTE</strong></label><br>
+                                                        <textarea  name="observaciones{{ sufijo }}1" cols="100" rows="2" class="form-control" id="observaciones{{ sufijo }}1" title="Observaciones generales" maxlength="250" oninput="this.value=this.value.toUpperCase()" placeholder="Observaciones" disabled></textarea>
+                                                    </div>   
+                                                </div>
+                                                <!--Carga dinámica de la tabla por javaScript-->
+                                                <div class="row">
+                                                    <div class="col-md-12">
+                                                        <table id="tablaEstados{{ sufijo }}" class="tbl" border="0" cellspacing="1" cellpadding="4" width="80%" align="center" >   
+                                                        </table> 
+                                                    </div>
+                                                </div>
+                                                <P></P>
+                                               
+                                        </fieldset>
+			                        </div>
+                                </div>   
+    <!--Bloque Historico del Expediente Finalizado-->
+
+    <!--Bloque Expediente Finalizado A EDITAR-->
+                                <div class="card shadow-sm mb-4">
+                                    <div class="card-header bg-secondary text-white  py-2 mb-2" style="letter-spacing:1px;">
+                                        <a class="collapsed card-link text-white" data-toggle="collapse" href="#collapseOne">
+                                            <div class="row" >
+                                                <div class="col-md-12 mb-1">
+                                                    <strong>DATOS EXPEDIENTE A ABRIR NUEVAMENTE(Clickee aquí para ingresar los datos)</strong> 
+                                                </div>
+                                            </div>
+                                        </a>
+                                    </div>
+			                        <div class="card-body">
+			  	                        <fieldset class="form-group">
+                                            <div id="collapseOne" class="collapse" data-parent="#accordion">
+                                                <div class="row">
+                                                    <div class="form-group col-md-12 mb-2">
+                                                        <label for="nombre"><strong>TIPO DE OBRA *</strong> </label>
+                                                        <div id="tiposObrasContainerFin" style="border: 1px solid #ccc; padding: 10px; border-radius: 4px;">
+                                                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 5px;">
+                                                                {% for tipo in tiposObras %}
+                                                                    <div class="form-check">
+                                                                        <input class="form-check-input tipo-obra-check"
+                                                                            type="checkbox"
+                                                                            name="tiposObraFin"
+                                                                            value="{{ tipo.idTipoObra }}"
+                                                                            id="tipoObraFin_{{ tipo.idTipoObra }}"
+                                                                            {% if (tipo.idTipoObra not in [7, 8]) %}
+                                                                                disabled
+                                                                            {% endif %}
+                                                                        >    
+                                                                        <label class="form-check-label" for="tipoObra_{{ tipo.tiposObra }}">
+                                                                            {{ tipo.nombre }}
+                                                                        </label>
+                                                                    </div>
+                                                                {% endfor %}
+                                                            </div>
+                                                            <!-- Campo oculto donde se enviará la lista final en JSON -->
+                                                            <input type="hidden" name="idTipoObraFin" id="idTipoObraFin">
+                                                        </div>
+                                                    </div>
+                                                </div> 
+                                                
+                                                <div class="row">
+                                                    <div class="form-group col-md-12 mb-2">
+                                                        <label for="nombre"><strong>ESTADO EXPEDIENTE *</strong> </label>
+                                                         
+                                                        <select name="idEstadoExpedienteFin" id="idEstadoExpedienteFin" class="form-control" onchange="controlarAdjuntoPorEstado('Fin')" required>
+                                                                    {% for estado in estadosExpedientes %}
+                                                                    <option value="{{ estado.idEstadoExpediente }}">{{ estado.nombre }}</option>
+                                                                    {% endfor %}
+                                                            </select>
+                                                    </div>
+
+                                                    <div id="rowAdjuntoFin" style="display:none;" class="form-group col-md-6 mb-2">
+                                                        <label><strong>ADJUNTAR BOLETA DE PAGO (PDF) *</strong></label>
+                                                        <input type="file"
+                                                            class="form-control"
+                                                            name="boletaPagoPdfFin"
+                                                            id="boletaPagoPdfFin"
+                                                            accept="application/pdf">
+                                                        <small class="text-muted">Solo se permiten archivos PDF</small>
+                                                    </div>
+                                                </div>
+                                                <!--Bloque FORMA DE PAGO-->
+                                                <div id="rowDerechoConstruccionFin" style="display:block;">
+                                                    <div class="card shadow-sm border-1 mb-3">
+                                                        <div class="titulo-tabla py-2 mb-2" style="letter-spacing:1px;">
+                                                            <strong>FORMA DE PAGO</strong>
+                                                        </div>
+
+                                                        <div class="card-body">
+
+                                                            <div class="row">
+                                                                <div class="form-group col-md-6 mb-1">
+                                                                    <label><strong>TIPO PAGO *</strong></label>
+                                                                    <select name="idTipoPagoFin" id="idTipoPagoFin" class="form-control">
+                                                                        {% for tipoPago in tiposPagos %}
+                                                                            <option value="{{ tipoPago.idTipoPago }}">{{ tipoPago.nombre }}</option>
+                                                                        {% endfor %}
+                                                                    </select>
+                                                                </div>
+
+                                                                <div class="form-group col-md-3 mb-1" id="divContadoFin">
+                                                                    <label><strong>FECHA PAGO CONTADO</strong></label>
+                                                                    <input type="date" class="form-control"
+                                                                        name="fechaPagoContadoFin" id="fechaPagoContadoFin" value=""
+                                                                         />
+                                                                </div>
+                                                            </div>
+                                                            <p></p>
+                                                            <div class="row" id="divCuotasFin" style="display:none;">
+                                                                <div class="form-group col-md-3 mb-1">
+                                                                    <label><strong>CANT. CUOTAS</strong></label>
+                                                                    <input type="text" class="form-control"
+                                                                        name="cantCuotasFin" id="cantCuotasFin"
+                                                                        placeholder="Cantidad de Cuotas"  />
+                                                                </div>
+
+                                                                <div class="form-group col-md-3 mb-1">
+                                                                    <label><strong>FECHA PAGO 1ER. CUOTA</strong></label>
+                                                                    <input type="date" class="form-control"
+                                                                        name="fechaPagoPrimerCtaFin" id="fechaPagoPrimerCtaFin"
+                                                                        min="{{ fecha_hoy }}"  />
+                                                                </div>
+
+                                                                <div class="form-group col-md-3 mb-1">
+                                                                    <label><strong>FECHA PAGO ULTIMA CUOTA</strong></label>
+                                                                    <input type="date" class="form-control"
+                                                                        name="fechaPagoUltimaCtaFin" id="fechaPagoUltimaCtaFin"
+                                                                        min="{{ fecha_hoy }}"  />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!--Fin Bloque FORMA DE PAGO-->
+
+                                                <!--Bloque DATOS INSPECCION-->
+                                                <div id="rowInspeccionFin" style="display:block;">
+                                                    <p></p>
+                                                    <div class="card shadow-sm border-1 mb-3">
+                                                        <div class="py-2 mb-2 titulo-tabla" style="letter-spacing:1px;" >
+                                                            <strong>DATOS DE LA INSPECCIÓN</strong>
+                                                        </div>
+
+                                                        <div class="card-body">
+                                                            <div class="row">
+                                                                <div class="form-group col-md-6 mb-2">
+                                                                    <label><strong>INSPECTOR </strong></label>
+                                                                    <select name="idInspectorFin" id="idInspectorFin" class="form-control">
+                                                                        <option value="">Seleccione...</option>
+                                                                        {% for inspector in inspectores %}
+                                                                            <option value="{{ inspector.idInspector }}">{{ inspector.apellido}}, {{ inspector.nombre }}</option>
+                                                                        {% endfor %}
+                                                                    </select>
+                                                                </div>
+
+                                                                <div class="form-group col-md-6 mb-2">
+                                                                    <label><strong>ESTADO DE INSPECCIÓN </strong></label>
+                                                                    <select name="idEstadoInspeccionFin" id="idEstadoInspeccionFin" class="form-control">
+                                                                        <option value="">Seleccione...</option>
+                                                                        {% for estado in estadosInspecciones %}
+                                                                            <option value="{{ estado.idEstadoInspeccion }}">{{ estado.nombre }}</option>
+                                                                        {% endfor %}
+                                                                    </select>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!--Fin Bloque DATOS INSPECCION-->
+                                            <div class="row">
+                                                <div class="form-group col-md-12 mb-2">
+                                                        <label for=""><strong>OBSERVACIONES DEL EXPEDIENTE</strong></label><br>
+                                                        <textarea  name="observacionesFin" cols="100" rows="2" class="form-control" id="observacionesFin" title="Observaciones generales" maxlength="250" oninput="this.value=this.value.toUpperCase()" placeholder="Observaciones" ></textarea>
+                                                </div>   
+                                            </div>
+                                        </div>                    
+           		                    </fieldset>
+			                    </div>
+                                </div>  
+    <!--Bloque Expediente Finalizado A EDITAR-->
+    <script>
+        document.addEventListener('input', function(e) {
+            if (e.target.classList.contains('solo-numeros')) {
+                e.target.value = e.target.value.replace(/\D/g, '');
+            }
+        });
+    </script>                              

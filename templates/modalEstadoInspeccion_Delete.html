@@ -1,0 +1,53 @@
+{% block modal %}
+<div class="modal fade" id="delete_EstadoInspeccion" tabindex="-1" role="dialog" aria-labelledby="basicModal" aria-hidden="true">
+    <div class="modal-dialog modal-lg ">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="exampleModalLabel">Eliminar Estado Inspeccion</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <input type="hidden" id="IDESTADOINSPECCIONDelHIDDEN" name="IDESTADOINSPECCIONDelHIDDEN" />
+           
+            <div class="modal-body">
+                 
+              <fieldset class="form-group">
+                <h3 class="modal-title2" class="text-center text-muted">¿Estas seguro de eliminar el Estado Inspeccion?</h3> 
+              </fieldset>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="cancela btn btn-default" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="acepta btn" id="eliminar_EstadoInspeccion">Eliminar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>  
+/*document.getElementById("eliminar_EstadoInspeccion").addEventListener("click", async () => {
+  const id = document.getElementById("IDESTADOINSPECCIONDelHIDDEN").value;
+
+        fetch(`/estadoInspeccion/${id}`, {
+                    method: "DELETE",
+        }).then(async response => {
+            const data = await response.json(); 
+
+            if (response.ok) {
+                alert(data.message || "El Estado de Inspección ha sido eliminado exitosamente.");
+                location.reload();
+            } else {
+                alert(data.detail || data.error || "Error al eliminar"); // Mostrar mensaje real
+            }
+        })
+        .catch(error => {
+            console.error(error);
+            alert("Error de conexión con el servidor");
+        });
+});*/
+document.getElementById("eliminar_EstadoInspeccion").addEventListener("click", () => {
+    const id = document.getElementById("IDESTADOINSPECCIONDelHIDDEN").value;
+    eliminarEntidad(`/estadoInspeccion/${id}`, "El Estado de Inspección ha sido eliminado exitosamente.");
+});
+</script>
+
+{% endblock modal %}

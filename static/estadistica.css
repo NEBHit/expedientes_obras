@@ -1,0 +1,106 @@
+        /* =========================================================
+        TABLA
+        ========================================================= */
+        .tabla-estados th,
+        .tabla-estados td {
+            padding: 0.25rem 0.5rem;
+        }
+
+        .tabla-estados thead th {
+            background-color: #adb5bd;
+            color: white;
+        }
+       
+        /* =========================================================
+        TARJETAS KPI
+        ========================================================= */
+        .kpi-card {
+            background-color: #f8f9fa;
+            border: 1px solid #e1e4e8;
+            border-left: 5px solid #e3e4e6;
+            border-radius: 6px;
+            transition: all 0.2s ease-in-out;
+        }
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.35rem 0.75rem rgba(0, 0, 0, 0.12);
+        }
+        .kpi-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+        .kpi-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #343a40;
+            line-height: 1.2;
+        }
+        .kpi-icon {
+            font-size: 22px;
+            color: #6c757d;
+            margin-bottom: 5px;
+        }
+
+        /* =========================================================
+        COLOR DE LAS TARJETAS SEGÚN EL ESTADO
+        ========================================================= */
+        .kpi-estado-primary {
+            background-color: #e7f1ff;
+            border-left-color: #007bff;
+        }
+        .kpi-estado-success {
+            background-color: #e8f5ec;
+            border-left-color: #28a745;
+        }
+        .kpi-estado-danger {
+            background-color: #fbeaec;
+            border-left-color: #dc3545;
+        }
+        .kpi-estado-warning {
+            background-color: #fff4d6;
+            border-left-color: #ffc107;
+        }
+        .kpi-estado-info {
+            background-color: #e5f7fa;
+            border-left-color: #17a2b8;
+        }
+        .kpi-estado-secondary {
+            background-color: #e2e3e5;
+            border-left-color: #6c757d;
+        }
+        .kpi-estado-dark {
+            background-color: #e0dada;/*#e1e1e1;*/
+            border-left-color: #343a40;
+        }
+
+        .col-estado {
+            width: 80%;
+        }
+
+        .col-cantidad {
+            width: 20%;
+            text-align: center;
+        }
+    
+        /* =========================================================
+        TEXTO DE LAS CELDAS DE ESTADO
+        ========================================================= */
+        .tabla-estados {
+            font-size: 13px;
+        }
+        .tabla-estados tbody td {
+            vertical-align: middle;
+        }
+        .tabla-estados tbody tr:hover td {
+            filter: brightness(0.97);
+        }
+        .tabla-estados tbody td.col-cantidad {
+            background-color: #fafafa;
+            font-weight: 600;
+            text-align: center;
+            vertical-align: middle;
+        }

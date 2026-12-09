@@ -1,0 +1,170 @@
+{% block modal %}
+{% set sufijo = "Historico" %}
+<div class="modal fade" id="add_ExpedienteHistorico" tabindex="-1" role="dialog" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="basicModal" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="myModalLabel">Agregar Expediente Histórico</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
+            </div>
+            <div class="container contenido">
+                <!-- Content Wrapper -->
+                <div id="content-wrapper" class="d-flex flex-column">
+                    <!-- Main Content -->
+                    <div id="content">
+                        <form id="formExpedienteHistorico" action="/agregar_expedienteHistorico" method="post">
+                            <div class="modal-body container contenido">
+                                <div id="accordion">
+                                    <!-- ========== BLOQUE EXPEDIENTE ========== -->
+                                    {% include 'expediente/bloque_expediente.html' %}
+
+                                    <!-- ========== BLOQUE PROPIETARIOS ========== -->
+                                    {% include 'expediente/bloque_propietario.html' %}
+
+                                    <!-- ========== BLOQUE PROFESIONALES ========== -->
+                                    {% include 'expediente/bloque_profesional.html' %}
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="cancela btn btn-default" data-dismiss="modal">Cerrar</button>
+                                <button type="submit" class="acepta btn ">Agregar</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>              
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+<script>
+    // Establecer el año actual como valor por defecto y límite máximo
+    const inputAnioH = document.getElementById("anioMesaEntradaHistorico");
+    const anioActualH = new Date().getFullYear();
+    inputAnioH.max = anioActualH;
+    inputAnioH.value = anioActualH;
+    
+    document.getElementById("anioMesaEntradaHistorico").value = anioActual;
+
+    document.getElementById("nroPartidaHistorico").addEventListener("keydown", function (e) {
+       validarCaracterEnNro(e);
+    });
+
+    document.getElementById("nroPartidaHistorico").addEventListener("input", function (e) {
+       validarLongitudNro(e, 7)
+    });
+
+    document.querySelectorAll('.tipo-obra-check').forEach(chk => {
+    chk.addEventListener('change', function() {
+            const sufijo = obtenerSufijo(this.id);
+            actualizarRestricciones(sufijo);
+        });
+    });
+
+    document.querySelectorAll('[id^="idTipoExpedienteHistorico"]').forEach(select => {
+        select.addEventListener('change', function() {
+            const sufijo = obtenerSufijo(this.id);
+            actualizarRestricciones(sufijo);
+        });
+    });
+
+    // ============================================
+    // VALIDAR PARTIDA EN TIEMPO REAL CONTRA RAFAM
+    // ============================================
+    const inputPartidaH = document.getElementById("nroPartidaHistorico");
+
+    inputPartidaH.addEventListener("blur", async function () {
+        await ejecutarValidacionRAFAM("Historico"); 
+    });
+     
+    document.getElementById('formExpedienteHistorico').addEventListener('submit', async function(e) {
+        e.preventDefault(); // Evita que el formulario haga un POST tradicional
+
+        const sufijo = "Historico"; 
+
+        //Validaciones
+        if (!leerTiposSeleccionados(sufijo)) return;
+        if (!validarCombinacionesTipoExpTipoObraAntesDeEnviar(sufijo)) return;
+        if (!validarEstadosExpedienteSeleccionadosHistorico(sufijo)) return;
+        if (!validarDatosObligatoriosHistorico()) return;
+        
+        const form = e.target;
+       
+        const formData = new FormData(form);
+        // Eliminar genéricos vacíos
+        const keysToDelete = [];
+
+        for (const [key, value] of formData.entries()) {
+            if (value === "") {
+                keysToDelete.push(key);
+            }
+        }
+
+        keysToDelete.forEach(key => formData.delete(key));
+    
+        if (!formData.get("observacionesHistorico")) {formData.set("observacionesHistorico", "");}
+  
+        // Eliminar fechas vacías (FastAPI no las acepta). 
+        // La funcion anterior no funciona en estos casos porque son campos que se habilitan y se deshabilitan por javascript
+        const valorCantCuotas = formData.get("cantCuotasHistorico");
+
+        if (valorCantCuotas === null || valorCantCuotas === "") {
+            formData.delete("cantCuotasHistorico");
+        }
+            
+        if (!formData.get("fechaPagoPrimerCtaHistorico"))
+            formData.delete("fechaPagoPrimerCtaHistorico");
+
+        if (!formData.get("fechaPagoUltimaCtaHistorico"))
+            formData.delete("fechaPagoUltimaCtaHistorico");
+
+        if (!formData.get("fechaPagoContadoHistorico"))
+            formData.delete("fechaPagoContadoHistorico");
+
+        if (!formData.get("catastroRafamHiddenHistorico"))
+            formData.delete("catastroRafamHiddenHistorico")    
+    try {
+        const response = await fetch("/agregar_expedienteHistorico", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        /*alert("entre!");
+        alert(data);
+*/
+        if (!response.ok) {
+            alert(data.error || data.message || "Error inesperado");
+            return;
+        }
+
+        /*if (!response.ok) {
+            alert(
+                "STATUS: " + response.status +
+                "\n\n" +
+                JSON.stringify(data, null, 2)
+            );
+            return;
+        }*/
+        
+        // éxito
+        let mensaje = data.message;
+
+        if (data.mail) {
+            mensaje += "\n\n" + data.mail.mensaje;
+        }
+
+        alert(mensaje);
+
+        $('#add_ExpedienteHistorico').modal('hide');
+        location.reload();
+
+    } catch (err) {
+        alert('Error de red o del servidor: ' + err.message);
+    }
+});
+
+</script>

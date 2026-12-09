@@ -1,0 +1,43 @@
+<!--Armar la tabla de inspectors para el Crud-->
+{% import "tablaReporteHistorialEstadosExpediente.html" as tablas %}
+
+<!--Nombre de las Columnas a mostar-->
+{% set encabezado = [
+      {'nombre': 'NRO EXPEDIENTE'},
+      {'nombre': 'CANTIDAD ESTADOS POR LOS QUE PASO'},
+      {'nombre': ''},
+      {'nombre': ''}
+    ] %}
+ 
+{% set valores = [] %}
+{% set ns = namespace(ultimo_id=None) %}
+
+{% for item in expedientes %}
+
+    {% set _ = valores.append({
+
+        'id': item['idExpediente'],
+
+        'nroExpediente':
+            (item['nroExpediente'] ~ '/' ~ item['anio'])
+            if item['idExpediente'] != ns.ultimo_id
+            else '',
+
+        'estado': item['nombre'],
+
+        'fecha':
+            item['fecha'].split(' ')[0]
+            if item['fecha']
+            else '',
+
+        'usuario': item['usuario']
+
+    }) %}
+
+    {% set ns.ultimo_id = item['idExpediente'] %}
+
+{% endfor %}
+
+{{ tablas.mostrar_tabla("HISTORIAL EXPEDIENTES", "Expediente","Expediente",encabezado,expedientes,request,page,total_pages,total_registros,filtros) }}
+
+

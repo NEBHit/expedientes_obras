@@ -1,0 +1,53 @@
+{% extends "layouts/layout.html" %}
+
+{% block title %}Profesionales{% endblock %}
+{% block contentCuerpo %}
+
+<!--Incluir las ventanas modales para Crud
+    para el correcto funcionamiento de las ventanas modales se debe importar app.js con las funciones correspondientes. En este caso esta referenciado en loyuot.thml
+-->
+{% include "modalProfesional_Add.html" %}
+{% include "modalProfesional_Update.html" %}
+{% include "modalProfesional_Delete.html" %}
+
+<!--Armar la tabla de inspectors para el Crud-->
+{% import "tablaProfesional.html" as tablas %}
+
+<!--Nombre de las Columnas a mostar-->
+{% set encabezado = [
+      {'nombre': 'PROFESIÓN'},
+      {'nombre': 'MATRICULA'},
+      {'nombre': 'APELLIDO'},
+      {'nombre': 'NOMBRE'},
+      {'nombre': 'CUIL/CUIT'}
+    ] %}
+
+<!--Valores de las filas a mostar-->
+ {% set valores = [
+      ] %}
+ 
+ {% for profesional in profesionales %}
+    {% set _ = valores.append({
+            'id': profesional.idProfesional,
+            'tipoProfesion': profesional.tipoProfesion.nombre if profesional.tipoProfesion else '',
+            'matricula': profesional.matricula,
+            'apellido': profesional.apellido,
+            'nombre': profesional.nombre,
+            'cuil_cuit': profesional.cuil_cuit,
+            'areaCelular': profesional.areaCelular,
+            'nroCelular': profesional.nroCelular,
+            'calle': profesional.calle,
+            'nroCalle': profesional.nroCalle,
+            'piso': profesional.piso,
+            'dpto': profesional.dpto,
+            'razonSocial': profesional.razonSocial,
+            'idTipoProfesion': profesional.idTipoProfesion,
+            'mail': profesional.email
+            
+        }) %}
+ {% endfor %}    
+
+ <!--PARAMETROS:   mostrar_tabla(titulo, nomtabla, columnas, valores, request) -->
+{{ tablas.mostrar_tabla("Profesionales Actuales", "Profesional", "Profesional", encabezado, valores, request) }}
+
+{% endblock %}

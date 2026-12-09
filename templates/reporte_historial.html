@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+
+<html class="light" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Consulta de Expedientes - Panel de Administración</title>
+<!-- Google Fonts: Inter -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-primary": "#ffffff",
+                        "on-surface": "#1e1b12",
+                        "background": "#fff8ef",
+                        "surface-container": "#f5eddd",
+                        "error-container": "#ffdad6",
+                        "on-secondary": "#ffffff",
+                        "surface-container-highest": "#e9e2d2",
+                        "inverse-on-surface": "#f8f0e0",
+                        "surface-variant": "#e9e2d2",
+                        "tertiary": "#006879",
+                        "on-primary-fixed": "#221b00",
+                        "secondary-fixed": "#d1e4fb",
+                        "on-surface-variant": "#4c4634",
+                        "on-primary-fixed-variant": "#554500",
+                        "on-error-container": "#93000a",
+                        "surface": "#fff8ef",
+                        "on-tertiary-fixed": "#001f26",
+                        "primary-fixed-dim": "#e7c433",
+                        "surface-tint": "#705d00",
+                        "primary-fixed": "#ffe174",
+                        "primary": "#705d00",
+                        "surface-container-low": "#fbf3e3",
+                        "inverse-primary": "#e7c433",
+                        "secondary": "#4e6073",
+                        "on-tertiary-fixed-variant": "#004e5b",
+                        "on-background": "#1e1b12",
+                        "on-primary-container": "#6c5900",
+                        "outline-variant": "#cfc6ae",
+                        "secondary-container": "#cfe2f9",
+                        "primary-container": "#f4d03f",
+                        "tertiary-fixed-dim": "#56d6f2",
+                        "surface-dim": "#e1d9ca",
+                        "surface-container-lowest": "#ffffff",
+                        "on-tertiary-container": "#006474",
+                        "outline": "#7e7762",
+                        "surface-container-high": "#efe7d8",
+                        "secondary-fixed-dim": "#b5c8df",
+                        "on-secondary-container": "#526478",
+                        "on-tertiary": "#ffffff",
+                        "surface-bright": "#fff8ef",
+                        "on-error": "#ffffff",
+                        "tertiary-container": "#65e3ff",
+                        "on-secondary-fixed-variant": "#36485b",
+                        "tertiary-fixed": "#a9edff",
+                        "on-secondary-fixed": "#091d2e",
+                        "inverse-surface": "#343026",
+                        "error": "#ba1a1a"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "xs": "4px",
+                        "sm": "8px",
+                        "margin-mobile": "16px",
+                        "gutter": "16px",
+                        "lg": "24px",
+                        "base": "4px",
+                        "margin-desktop": "32px",
+                        "xl": "32px",
+                        "md": "16px"
+                    },
+                    "fontFamily": {
+                        "headline-sm": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "table-header": ["Inter"],
+                        "label-lg": ["Inter"],
+                        "label-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "table-header": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "700" }],
+                        "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.05em", "fontWeight": "600" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .expandable-row {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .expandable-row.active {
+            max-height: 500px;
+        }
+        /* Custom Zebra Stripes as per guidance */
+        .zebra-table tr:nth-child(even) {
+            background-color: #F2F4F4;
+        }
+        .zebra-table tr:hover {
+            background-color: #E5E8E8;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-md overflow-x-hidden">
+<!-- TopNavBar -->
+<header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-margin-mobile md:px-margin-desktop h-16 bg-surface dark:bg-surface-dim border-b border-outline-variant dark:border-outline">
+<div class="flex items-center gap-md">
+<span class="font-headline-sm text-headline-sm-mobile md:text-headline-sm font-bold text-on-surface dark:text-inverse-on-surface">Consulta de Expedientes</span>
+</div>
+<div class="flex items-center gap-lg">
+<div class="hidden md:flex gap-md">
+<span class="cursor-pointer active:scale-95 text-primary font-bold border-b-2 border-primary pb-1 hover:bg-surface-container-highest transition-colors font-label-lg">Expedientes</span>
+<span class="cursor-pointer active:scale-95 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-highest transition-colors font-label-lg">Reportes</span>
+</div>
+<div class="flex gap-sm">
+<button class="material-symbols-outlined text-primary p-xs hover:bg-surface-container-highest rounded-full transition-colors">notifications</button>
+<button class="material-symbols-outlined text-primary p-xs hover:bg-surface-container-highest rounded-full transition-colors">help</button>
+</div>
+<div class="w-8 h-8 rounded-full bg-surface-container-highest overflow-hidden border border-outline-variant">
+<img class="w-full h-full object-cover" data-alt="A professional close-up portrait of a middle-aged administrative manager with a clean, focused expression. The lighting is bright and corporate, matching a modern office environment with subtle warm tones. The background is slightly blurred showing a high-tech administrative setting with organized file systems and soft yellow accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBevFm-hu9b4gBD4Lyg2bfa_Ua03a-qqhUUlvykWPCDjPHxCOE_fs1xYzGHEjVDO8m9Ng1PPsX6IX0mjbHnU3DhBNHq1nWxp8dNoaO-JkOeevYyQNFimXFlg7ZN6FZMwN7DW_JwVz6XJF_yDQ3erBJ1-ySHOk0RK7QvjBfG6iUJ0ugQwCmPiTLZ41O7k_1ecNWfYYEXGVHP4qYiG26dFhATmrMRnt7qvHGss4FVccWSE0P1rnbX20Pr1PqY6w5ZdnP-LBRp_cd1"/>
+</div>
+</div>
+</header>
+<!-- SideNavBar -->
+<aside class="hidden md:flex fixed left-0 top-16 h-[calc(100vh-64px)] w-60 bg-surface-container-low dark:bg-surface-container-lowest border-r border-outline-variant flex-col py-lg px-md gap-sm z-40 transition-all duration-200 ease-in-out">
+<div class="mb-lg px-sm">
+<h2 class="font-headline-md text-headline-md text-on-surface">Admin Panel</h2>
+<p class="text-label-md text-on-surface-variant opacity-70">Gestión Documental</p>
+</div>
+<nav class="flex flex-col gap-xs flex-grow">
+<a class="flex items-center gap-md px-md py-sm text-on-primary-container bg-primary-container rounded-lg font-label-lg transition-all duration-200" href="#">
+<span class="material-symbols-outlined">folder_shared</span>
+<span>Expedientes</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-highest rounded-lg font-label-lg transition-all duration-200" href="#">
+<span class="material-symbols-outlined">analytics</span>
+<span>Reportes</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-highest rounded-lg font-label-lg transition-all duration-200" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span>Configuración</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-highest rounded-lg font-label-lg transition-all duration-200" href="#">
+<span class="material-symbols-outlined">history</span>
+<span>Historial</span>
+</a>
+</nav>
+<div class="border-t border-outline-variant pt-md">
+<button class="flex items-center gap-md px-md py-sm w-full text-on-surface-variant hover:bg-surface-container-highest rounded-lg font-label-lg transition-all duration-200">
+<span class="material-symbols-outlined">logout</span>
+<span>Cerrar Sesión</span>
+</button>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="pt-24 pb-12 px-margin-mobile md:px-margin-desktop md:ml-60 transition-all duration-300">
+<div class="max-w-7xl mx-auto">
+<header class="mb-xl">
+<h1 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface">Consulta de Expedientes</h1>
+<p class="text-body-md text-on-surface-variant mt-sm">Busque y visualice el historial detallado de los trámites activos y archivados.</p>
+</header>
+<!-- Filtros Section -->
+<section class="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant shadow-sm mb-xl">
+<div class="flex items-center gap-sm mb-lg">
+<span class="material-symbols-outlined text-primary">filter_list</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Filtros de Búsqueda</h2>
+</div>
+<form class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-lg items-end">
+<!-- Numero de Expediente -->
+<div class="flex flex-col gap-xs">
+<label class="font-label-md text-label-md text-on-surface-variant" for="expediente">Número de Expediente</label>
+<input class="w-full bg-white border border-outline-variant rounded-lg p-md focus:border-primary-container focus:ring-2 focus:ring-primary-container transition-all" id="expediente" placeholder="Ej: EXP-2024-001" type="text"/>
+</div>
+<!-- Año -->
+<div class="flex flex-col gap-xs">
+<label class="font-label-md text-label-md text-on-surface-variant" for="anio">Año</label>
+<input class="w-full bg-white border border-outline-variant rounded-lg p-md focus:border-primary-container focus:ring-2 focus:ring-primary-container transition-all" id="anio" type="number" value="2024"/>
+</div>
+<!-- Partida -->
+<div class="flex flex-col gap-xs">
+<label class="font-label-md text-label-md text-on-surface-variant" for="partida">Partida</label>
+<input class="w-full bg-white border border-outline-variant rounded-lg p-md focus:border-primary-container focus:ring-2 focus:ring-primary-container transition-all" id="partida" placeholder="Nombre de partida" type="text"/>
+</div>
+<!-- Tipo de Obra -->
+<div class="flex flex-col gap-xs">
+<label class="font-label-md text-label-md text-on-surface-variant" for="tipo_obra">Tipo de Obra</label>
+<select class="w-full bg-white border border-outline-variant rounded-lg p-md focus:border-primary-container focus:ring-2 focus:ring-primary-container transition-all" id="tipo_obra">
+<option value="">Todos los tipos</option>
+<option value="publica">Obra Pública</option>
+<option value="privada">Obra Privada</option>
+<option value="remodelacion">Remodelación</option>
+</select>
+</div>
+<!-- Filtrar Button -->
+<div class="lg:col-span-4 flex justify-end mt-md">
+<button class="flex items-center gap-sm bg-primary-container hover:bg-primary text-on-primary-container font-label-lg px-xl py-md rounded-lg shadow-sm active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined">search</span>
+                            Filtrar Resultados
+                        </button>
+</div>
+</form>
+</section>
+<!-- Results Table Section -->
+<section class="bg-white rounded-xl border border-outline-variant overflow-hidden shadow-sm">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse zebra-table">
+<thead>
+<tr class="bg-primary-container border-b border-outline-variant">
+<th class="p-lg font-table-header text-table-header uppercase tracking-wider text-on-primary-container">Nro de Expediente</th>
+<th class="p-lg font-table-header text-table-header uppercase tracking-wider text-on-primary-container">Año</th>
+<th class="p-lg font-table-header text-table-header uppercase tracking-wider text-on-primary-container">Estado</th>
+<th class="p-lg font-table-header text-table-header uppercase tracking-wider text-on-primary-container text-right">Acciones</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant">
+<!-- Row 1 -->
+<tr class="transition-colors cursor-pointer" onclick="toggleExpand('row-1', this)">
+<td class="p-lg font-body-md text-on-surface font-semibold flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary text-[20px] transition-transform" id="chevron-row-1">expand_more</span>
+                                    EXP-2024-5521
+                                </td>
+<td class="p-lg font-body-md text-on-surface">2024</td>
+<td class="p-lg">
+<span class="px-sm py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-label-md font-bold">En Revisión</span>
+</td>
+<td class="p-lg text-right">
+<button class="material-symbols-outlined text-secondary hover:text-primary transition-colors">visibility</button>
+</td>
+</tr>
+<tr class="expandable-row bg-surface-container-low" id="row-1">
+<td class="p-0" colspan="4">
+<div class="p-lg border-l-4 border-primary ml-lg my-md">
+<h4 class="font-label-lg mb-md text-on-surface-variant flex items-center gap-xs">
+<span class="material-symbols-outlined text-sm">history</span>
+                                            Historial de Estados
+                                        </h4>
+<div class="space-y-md">
+<div class="flex items-center justify-between border-b border-outline-variant/30 pb-xs">
+<div class="flex flex-col">
+<span class="font-body-sm font-bold text-on-surface">Iniciado</span>
+<span class="text-xs text-on-surface-variant">Mesa de Entradas Central</span>
+</div>
+<span class="text-label-md text-on-surface-variant">12 Ene 2024</span>
+</div>
+<div class="flex items-center justify-between border-b border-outline-variant/30 pb-xs">
+<div class="flex flex-col">
+<span class="font-body-sm font-bold text-on-surface">En Revisión</span>
+<span class="text-xs text-on-surface-variant">Secretaría de Obras Públicas</span>
+</div>
+<span class="text-label-md text-on-surface-variant">18 Ene 2024</span>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="transition-colors cursor-pointer" onclick="toggleExpand('row-2', this)">
+<td class="p-lg font-body-md text-on-surface font-semibold flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary text-[20px] transition-transform" id="chevron-row-2">expand_more</span>
+                                    EXP-2023-9942
+                                </td>
+<td class="p-lg font-body-md text-on-surface">2023</td>
+<td class="p-lg">
+<span class="px-sm py-1 rounded-full bg-secondary-container text-on-secondary-container text-label-md font-bold">Aprobado</span>
+</td>
+<td class="p-lg text-right">
+<button class="material-symbols-outlined text-secondary hover:text-primary transition-colors">visibility</button>
+</td>
+</tr>
+<tr class="expandable-row bg-surface-container-low" id="row-2">
+<td class="p-0" colspan="4">
+<div class="p-lg border-l-4 border-primary ml-lg my-md">
+<h4 class="font-label-lg mb-md text-on-surface-variant flex items-center gap-xs">
+<span class="material-symbols-outlined text-sm">history</span>
+                                            Historial de Estados
+                                        </h4>
+<div class="space-y-md">
+<div class="flex items-center justify-between border-b border-outline-variant/30 pb-xs">
+<div class="flex flex-col">
+<span class="font-body-sm font-bold text-on-surface">Iniciado</span>
+<span class="text-xs text-on-surface-variant">Mesa de Entradas Central</span>
+</div>
+<span class="text-label-md text-on-surface-variant">05 Dic 2023</span>
+</div>
+<div class="flex items-center justify-between border-b border-outline-variant/30 pb-xs">
+<div class="flex flex-col">
+<span class="font-body-sm font-bold text-on-surface">Aprobado</span>
+<span class="text-xs text-on-surface-variant">Dirección de Catastro</span>
+</div>
+<span class="text-label-md text-on-surface-variant">20 Dic 2023</span>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="transition-colors cursor-pointer" onclick="toggleExpand('row-3', this)">
+<td class="p-lg font-body-md text-on-surface font-semibold flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary text-[20px] transition-transform" id="chevron-row-3">expand_more</span>
+                                    EXP-2024-0104
+                                </td>
+<td class="p-lg font-body-md text-on-surface">2024</td>
+<td class="p-lg">
+<span class="px-sm py-1 rounded-full bg-error-container text-on-error-container text-label-md font-bold">Rechazado</span>
+</td>
+<td class="p-lg text-right">
+<button class="material-symbols-outlined text-secondary hover:text-primary transition-colors">visibility</button>
+</td>
+</tr>
+<tr class="expandable-row bg-surface-container-low" id="row-3">
+<td class="p-0" colspan="4">
+<div class="p-lg border-l-4 border-primary ml-lg my-md">
+<h4 class="font-label-lg mb-md text-on-surface-variant flex items-center gap-xs">
+<span class="material-symbols-outlined text-sm">history</span>
+                                            Historial de Estados
+                                        </h4>
+<div class="space-y-md">
+<div class="flex items-center justify-between border-b border-outline-variant/30 pb-xs">
+<div class="flex flex-col">
+<span class="font-body-sm font-bold text-on-surface">Iniciado</span>
+<span class="text-xs text-on-surface-variant">Oficina Comercial</span>
+</div>
+<span class="text-label-md text-on-surface-variant">02 Feb 2024</span>
+</div>
+<div class="flex items-center justify-between border-b border-outline-variant/30 pb-xs">
+<div class="flex flex-col">
+<span class="font-body-sm font-bold text-on-surface">Rechazado</span>
+<span class="text-xs text-on-surface-variant">Falta de documentación técnica</span>
+</div>
+<span class="text-label-md text-on-surface-variant">10 Feb 2024</span>
+</div>
+</div>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination / Footer -->
+<div class="p-lg flex items-center justify-between bg-surface-container-lowest border-t border-outline-variant">
+<span class="text-label-md text-on-surface-variant">Mostrando 3 de 42 expedientes</span>
+<div class="flex gap-sm">
+<button class="px-md py-xs border border-outline-variant rounded hover:bg-surface-container transition-colors material-symbols-outlined">chevron_left</button>
+<button class="px-md py-xs border border-outline-variant rounded hover:bg-surface-container transition-colors material-symbols-outlined">chevron_right</button>
+</div>
+</div>
+</section>
+</div>
+</main>
+<!-- Floating Action Button (Optional Contextual Enhancement) -->
+<button class="fixed bottom-lg right-lg w-14 h-14 bg-primary text-on-primary rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-all md:hidden z-50">
+<span class="material-symbols-outlined">add</span>
+</button>
+<script>
+        function toggleExpand(rowId, triggerElement) {
+            const row = document.getElementById(rowId);
+            const chevron = document.getElementById('chevron-' + rowId);
+            
+            // Close other rows (Optional for cleaner UI)
+            /*
+            document.querySelectorAll('.expandable-row').forEach(r => {
+                if(r.id !== rowId) {
+                    r.classList.remove('active');
+                    const c = document.getElementById('chevron-' + r.id);
+                    if(c) c.style.transform = 'rotate(0deg)';
+                }
+            });
+            */
+
+            if (row.classList.contains('active')) {
+                row.classList.remove('active');
+                chevron.style.transform = 'rotate(0deg)';
+            } else {
+                row.classList.add('active');
+                chevron.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        // Search logic placeholder
+        document.querySelector('form button').addEventListener('click', (e) => {
+            const btn = e.currentTarget;
+            const originalContent = btn.innerHTML;
+            btn.innerHTML = '<span class="material-symbols-outlined animate-spin">sync</span> Buscando...';
+            btn.disabled = true;
+            
+            setTimeout(() => {
+                btn.innerHTML = originalContent;
+                btn.disabled = false;
+            }, 1000);
+        });
+    </script>
+</body></html>

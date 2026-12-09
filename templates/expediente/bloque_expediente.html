@@ -1,0 +1,296 @@
+ <!--Bloque Expediente-->
+ <!---Este bloque recibi un sufijo con los valores
+    sufijo="" para indicar que lo incluyo modalExpediente_Add.html
+    sufijo="Edit" para indicar que lo incluyo modalExpediente_Update.html
+      El sufijo se concatena a los name y id de cada etiqueta para diferenciarlos 
+ -->
+                                <div class="card shadow-sm mb-4">
+                                    <div class="card-header bg-secondary text-white  py-2 mb-2" style="letter-spacing:1px;">
+                                        <a class="collapsed card-link text-white" data-toggle="collapse" href="#collapseOne">
+                                            <strong>DATOS EXPEDIENTE (Clickee aquí para ingresar los datos)</strong> 
+                                        </a>
+                                    </div>
+			                        <div class="card-body">
+			  	                        <fieldset class="form-group">
+                                            <div id="collapseOne" class="collapse" data-parent="#accordion">
+                                                {% if sufijo == 'Edit' %}
+                                                    {% set deshabilitado = 'disabled' %}
+                                                    <div class="row justify-content-end">
+                                                        <div class="form-group col-md-4 mb-2">
+                                                            <label for="nombre"><strong>NRO. LEGAJO </strong> </label>
+                                                            <input type="text" class="form-control solo-numeros" align="left" title="Nro. Expediente" name="nroLegajo{{ sufijo }}" id="nroLegajo{{ sufijo }}" placeholder="Nro. Expediente" autocomplete="off"  {{ deshabilitado }}/>
+                                                        </div>
+                                                    </div>
+                                                    <div class="row justify-content-end">
+                                                        <div class="form-group col-md-4 mb-2">
+                                                            <label for="nombre"><strong>NRO. EXPEDIENTE </strong> </label>
+                                                            <input type="text" class="form-control solo-numeros" align="left" title="Nro. Expediente" name="nroExpediente{{ sufijo }}" id="nroExpediente{{ sufijo }}" placeholder="No generado" autocomplete="off"  {{ deshabilitado }}/>
+                                                        </div>
+                                                    </div>
+                                                    <div class="row justify-content-end">
+                                                        <div class="form-group col-md-4 mb-2">
+                                                            <label for="nombre"><strong>NRO. PERMISO </strong> </label>
+                                                            <input type="text" class="form-control solo-numeros" align="left" title="Nro. Permiso" name="nroPermiso{{ sufijo }}" id="nroPermiso{{ sufijo }}" placeholder="No generado" autocomplete="off"  {{ deshabilitado }}/>
+                                                        </div>
+                                                    </div>
+                                                {% elif sufijo == 'Historico' %} 
+                                                    <div class="row justify-content-end">
+                                                        <div class="form-group col-md-4 mb-2">
+                                                            <label for="nombre"><strong>NRO. LEGAJO *</strong> </label>
+                                                            <input type="text" class="form-control solo-numeros" align="left" title="Nro. Expediente" name="nroLegajo{{ sufijo }}" id="nroLegajo{{ sufijo }}" placeholder="Nro. Expediente" autocomplete="off"  {{ deshabilitado }} required/>
+                                                        </div>
+                                                        <div class="form-group col-md-2 mb-1">
+                                                        </div>
+                                                    </div>
+                                                    <div class="row justify-content-end">
+                                                        <div class="form-group col-md-4 mb-2">
+                                                            <label for="nombre"><strong>NRO. EXPEDIENTE </strong> </label>
+                                                            <input type="text" class="form-control solo-numeros" align="left" title="Nro. Expediente" name="nroExpediente{{ sufijo }}" id="nroExpediente{{ sufijo }}" placeholder="No generado" autocomplete="off"  {{ deshabilitado }}/>
+                                                        </div>
+                                                        <div class="form-group col-md-2 mb-1">
+                                                            <label for="descripcion"><strong>AÑO EXPEDIENTE </strong> </label>
+                                                            <input type="number" name="anioExpediente{{ sufijo }}" class="form-control" id="anioExpediente{{ sufijo }}" title="Año Expediente" placeholder="Ej: 2026"  min="2000" size="4"/>
+                                                        </div>
+                                                    </div>
+                                                    <div class="row justify-content-end">
+                                                        <div class="form-group col-md-4 mb-2">
+                                                            <label for="nombre"><strong>NRO. PERMISO </strong> </label>
+                                                            <input type="text" class="form-control solo-numeros" align="left" title="Nro. Permiso" name="nroPermiso{{ sufijo }}" id="nroPermiso{{ sufijo }}" placeholder="No generado" autocomplete="off"  {{ deshabilitado }}/>
+                                                        </div>
+                                                        <div class="form-group col-md-2 mb-1">
+                                                            <label for="descripcion"><strong>AÑO PERMISO *</strong> </label>
+                                                            <input type="number" name="anioPermiso{{ sufijo }}" class="form-control" id="anioPermiso{{ sufijo }}" title="Año Permiso" placeholder="Ej: 2026"  min="2000" size="4"/>
+                                                        </div>
+                                                    </div>
+                                                {% endif %}    
+                                                <div class="row">
+                                                    <div class="form-group col-md-3 mb-2">
+                                                        <label for="nombre"><strong>TIPO DE EXPEDIENTE *</strong> </label>
+                                                        {% if sufijo == 'Edit' %}
+                                                            <input type="hidden" name="idTipoExpediente{{ sufijo }}" value="">
+                                                        {% endif %}
+                                                        <select name="idTipoExpediente{{ sufijo }}" id="idTipoExpediente{{ sufijo }}" class="form-control" {% if sufijo == 'Edit' %} disabled {% else %} required {% endif %}>
+                                                            {% for tipo in tiposExpedientes %}
+                                                                <option value="{{ tipo.idTipoExpediente }}">{{ tipo.nombre }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                    <div class="form-group col-md-3 mb-2">
+                                                        <label for="nombre"><strong>PARTIDA *</strong> </label>
+                                                        <input type="number" class="form-control" align="left" title="Partida" name="nroPartida{{ sufijo }}" id="nroPartida{{ sufijo }}" placeholder="Partida *"  min="0" step="1" max="9999999" required/>
+                                                    </div>
+                                                    <!-- ALERTA si Partida no existe en Rafam-->
+                                                    <div id="alertaPartida{{ sufijo }}" name="alertaPartida{{ sufijo }}" 
+                                                        class="form-group alert alert-danger col-md-6 mb-2 " 
+                                                        style="display:none; font-size:  1rem; line-height:1.3;">
+                                                    </div>
+                                                    <!-- DATOS CATASTRALES -->
+                                                    <div id="datosCatastrales{{ sufijo }}" name="datosCatastrales{{ sufijo }}" class="form-group col-md-6 mb-2">
+                                                    </div>
+                                                    <input type="hidden" class="form-control" value="" id="catastroRafamHidden{{ sufijo }}" name="catastroRafamHidden{{ sufijo }}" />
+                                                </div> 
+                                                <div class="row">
+                                                    <div class="form-group col-md-12 mb-2">
+                                                        <label for="nombre"><strong>TIPO DE OBRA *</strong> </label>
+                                                        <div id="tiposObrasContainer{{ sufijo }}" style="border: 1px solid #ccc; padding: 10px; border-radius: 4px;">
+                                                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 5px;">
+                                                                {% for tipo in tiposObras %}
+                                                                    <div class="form-check">
+                                                                        <input class="form-check-input tipo-obra-check"
+                                                                            type="checkbox"
+                                                                            name="tiposObra{{ sufijo }}"
+                                                                            value="{{ tipo.idTipoObra }}"
+                                                                            id="tipoObra{{ sufijo }}_{{ tipo.idTipoObra }}"
+                                                                            {% if (sufijo == "" and tipo.idTipoObra in [7, 8]) %}
+                                                                                disabled
+                                                                            {% endif %}
+                                                                        >    
+                                                                        <label class="form-check-label" for="tipoObra_{{ tipo.tiposObra }}">
+                                                                            {{ tipo.nombre }}
+                                                                        </label>
+                                                                    </div>
+                                                                {% endfor %}
+                                                            </div>
+                                                            <!-- Campo oculto donde se enviará la lista final en JSON -->
+                                                            <input type="hidden" name="idTipoObra{{ sufijo }}" id="idTipoObra{{ sufijo }}">
+                                                        </div>
+                                                    </div>
+                                                </div> 
+                                                  
+                                                <div class="row">
+                                                    <div class="form-group col-md-3 mb-2">
+                                                        <label for="nombre"><strong>NRO. EXPEDIENTE M. DE ENTRADA *</strong> </label>
+                                                        <input type="text" class="form-control" align="left" title="Nro. Expediente Mesa Entrada" name="nroExpedienteMesaEntrada{{ sufijo }}" id="nroExpedienteMesaEntrada{{ sufijo }}" placeholder="Nro. Expediente Mesa Entrada*" oninput="this.value=this.value.toUpperCase()" maxlength="100" required/>
+                                                    </div>
+                                                    <div class="form-group col-md-3 mb-1">
+                                                        <label for="descripcion"><strong>AÑO INGRESO M.ENTRADA * </strong> </label>
+                                                        <input type="number" name="anioMesaEntrada{{ sufijo }}" class="form-control" id="anioMesaEntrada{{ sufijo }}" title="Año Ingreso Mesa de Entrada" placeholder="Ej: 2025" required min="2000" size="4"/>
+                                                    </div>
+                                                    <div class="form-group col-md-3 mb-1">
+                                                        <label for="descripcion"><strong>SUCESION * </strong> </label>
+                                                        <select name="sucesion{{ sufijo }}" id="sucesion{{ sufijo }}" class="form-control" required>
+                                                            <option value="1" >SI</option>
+                                                            <option value="0" selected>NO</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="form-group col-md-12 mb-2">
+                                                        <label for="nombre"><strong>ESTADO EXPEDIENTE *</strong> </label>
+                                                         {% if sufijo != 'Historico' %}
+                                                            <select name="idEstadoExpediente{{ sufijo }}" id="idEstadoExpediente{{ sufijo }}" class="form-control" onchange="controlarAdjuntoPorEstado('{{ sufijo }}')" required>
+                                                                    {% for estado in estadosExpedientes %}
+                                                                    <option value="{{ estado.idEstadoExpediente }}">{{ estado.nombre }}</option>
+                                                                    {% endfor %}
+                                                            </select>
+                                                        {% else %}
+                                                        <div id="estadosExpedientesContainer{{ sufijo }}" style="border: 1px solid #ccc; padding: 10px; border-radius: 4px;">
+                                                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 5px;">
+                                                                {% for estado in estadosExpedientes %}
+                                                                    <div class="form-check">
+                                                                        <input class="form-check-input estado-expediente-check"
+                                                                            type="checkbox"
+                                                                            name="estadoExpediente{{ sufijo }}"
+                                                                            id="estadoExpediente{{ sufijo }}_{{ estado.idEstadoExpediente }}"
+                                                                            value="{{ estado.idEstadoExpediente }}"
+                                                                            {% if (sufijo == "" and estado.idEstadoExpediente in [7, 8]) %}
+                                                                                disabled
+                                                                            {% endif %}
+                                                                        >    
+                                                                        <label class="form-check-label" for="estadoExpediente_{{ estado.idEstadoExpediente }}">
+                                                                            {{ estado.nombre }}
+                                                                        </label>
+                                                                    </div>
+                                                                {% endfor %}
+                                                            </div>
+                                                            <!-- Campo oculto donde se enviará la lista final en JSON -->
+                                                            <input type="hidden" name="idEstadoExpedienteJSON{{ sufijo }}Hidden" id="idEstadoExpedienteJSON{{ sufijo }}Hidden">
+                                                        </div>
+                                                        {% endif %}
+                                                    </div>
+                                                    <div id="rowAdjunto{{ sufijo }}" style="display:none;" class="form-group col-md-6 mb-2">
+                                                        <label><strong>ADJUNTAR BOLETA DE PAGO (PDF) *</strong></label>
+                                                        <input type="file"
+                                                            class="form-control"
+                                                            name="boletaPagoPdf{{ sufijo }}"
+                                                            id="boletaPagoPdf{{ sufijo }}"
+                                                            accept="application/pdf">
+                                                        <small class="text-muted">Solo se permiten archivos PDF</small>
+                                                    </div>
+                                                </div>
+                                                <!--Bloque FORMA DE PAGO-->
+                                                <div id="rowDerechoConstruccion{{ sufijo }}" style="display:block;">
+                                                    <div class="card shadow-sm border-1 mb-3">
+                                                        <div class="titulo-tabla py-2 mb-2" style="letter-spacing:1px;">
+                                                            <strong>FORMA DE PAGO</strong>
+                                                        </div>
+
+                                                        <div class="card-body">
+
+                                                            <div class="row">
+                                                                <div class="form-group col-md-6 mb-1">
+                                                                    <label><strong>TIPO PAGO *</strong></label>
+                                                                    <select name="idTipoPago{{ sufijo }}" id="idTipoPago{{ sufijo }}" class="form-control">
+                                                                        {% for tipoPago in tiposPagos %}
+                                                                            <option value="{{ tipoPago.idTipoPago }}">{{ tipoPago.nombre }}</option>
+                                                                        {% endfor %}
+                                                                    </select>
+                                                                </div>
+
+                                                                <div class="form-group col-md-3 mb-1" id="divContado{{ sufijo }}">
+                                                                    <label><strong>FECHA PAGO CONTADO</strong></label>
+                                                                    <input type="date" class="form-control"
+                                                                        name="fechaPagoContado{{ sufijo }}" id="fechaPagoContado{{ sufijo }}" value=""
+                                                                         />
+                                                                </div>
+                                                            </div>
+                                                            <p></p>
+                                                            <div class="row" id="divCuotas{{ sufijo }}" style="display:none;">
+                                                                <div class="form-group col-md-3 mb-1">
+                                                                    <label><strong>CANT. CUOTAS</strong></label>
+                                                                    <input type="text" class="form-control"
+                                                                        name="cantCuotas{{ sufijo }}" id="cantCuotas{{ sufijo }}"
+                                                                        placeholder="Cantidad de Cuotas"  />
+                                                                </div>
+
+                                                                <div class="form-group col-md-3 mb-1">
+                                                                    <label><strong>FECHA PAGO 1ER. CUOTA</strong></label>
+                                                                    <input type="date" class="form-control"
+                                                                        name="fechaPagoPrimerCta{{ sufijo }}" id="fechaPagoPrimerCta{{ sufijo }}"
+                                                                        min="{{ fecha_hoy }}"  />
+                                                                </div>
+
+                                                                <div class="form-group col-md-3 mb-1">
+                                                                    <label><strong>FECHA PAGO ULTIMA CUOTA</strong></label>
+                                                                    <input type="date" class="form-control"
+                                                                        name="fechaPagoUltimaCta{{ sufijo }}" id="fechaPagoUltimaCta{{ sufijo }}"
+                                                                        min="{{ fecha_hoy }}"  />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!--Fin Bloque FORMA DE PAGO-->
+
+                                                <!--Bloque DATOS INSPECCION-->
+                                                <div id="rowInspeccion{{ sufijo }}" style="display:block;">
+                                                    <p></p>
+                                                    <div class="card shadow-sm border-1 mb-3" style="width: 100%;">
+                                                        <div class="py-2 mb-2 titulo-tabla" style="letter-spacing:1px;" >
+                                                            <strong>DATOS DE LA INSPECCIÓN</strong>
+                                                        </div>
+
+                                                        <div class="card-body">
+                                                            <div class="row">
+                                                                <div class="form-group col-md-6 mb-2">
+                                                                    <label><strong>INSPECTOR </strong></label>
+                                                                    <select name="idInspector{{ sufijo }}" id="idInspector{{ sufijo }}" class="form-control">
+                                                                        <option value="">Seleccione...</option>
+                                                                        {% for inspector in inspectores %}
+                                                                            <option value="{{ inspector.idInspector }}">{{ inspector.apellido}}, {{ inspector.nombre }}</option>
+                                                                        {% endfor %}
+                                                                    </select>
+                                                                </div>
+
+                                                                <div class="form-group col-md-6 mb-2">
+                                                                    <label><strong>ESTADO DE INSPECCIÓN </strong></label>
+                                                                    <select name="idEstadoInspeccion{{ sufijo }}" id="idEstadoInspeccion{{ sufijo }}" class="form-control">
+                                                                        <option value="">Seleccione...</option>
+                                                                        {% for estado in estadosInspecciones %}
+                                                                            <option value="{{ estado.idEstadoInspeccion }}">{{ estado.nombre }}</option>
+                                                                        {% endfor %}
+                                                                    </select>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!--Fin Bloque DATOS INSPECCION-->
+                                                <div class="row">
+                                                    <div class="form-group col-md-12">
+                                                        <label for=""><strong>OBSERVACIONES DEL EXPEDIENTE</strong></label><br>
+                                                        <textarea  name="observaciones{{ sufijo }}" cols="100" rows="2" class="form-control" id="observaciones{{ sufijo }}" title="Observaciones generales" maxlength="250" oninput="this.value=this.value.toUpperCase()" placeholder="Observaciones" ></textarea>
+                                                    </div>   
+                                                </div>
+
+                                                <!--Carga dinámica de la tabla por javaScript-->
+                                                <div class="row">
+                                                    <div class="col-md-12">
+                                                        <table id="tablaEstados{{ sufijo }}" class="tbl" border="0" cellspacing="1" cellpadding="4" width="80%" align="center" >   
+                                                        </table> 
+                                                    </div>
+                                                </div>
+                                                <!--Fin Carga dinámica por javaScript-->
+                                            </div>
+                                        </div>                    
+           		                    </fieldset>
+			                    </div>
+                                </div>   
+
+<script>
+    document.addEventListener('input', function(e) {
+        if (e.target.classList.contains('solo-numeros')) {
+            e.target.value = e.target.value.replace(/\D/g, '');
+        }
+    });
+</script>                              

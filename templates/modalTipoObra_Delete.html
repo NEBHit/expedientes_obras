@@ -1,0 +1,32 @@
+<div class="modal fade" id="delete_TipoObra" tabindex="-1" role="dialog" aria-labelledby="basicModal" aria-hidden="true">
+    <div class="modal-dialog modal-lg ">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="exampleModalLabel">Eliminar Tipo Obra</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <input type="hidden" id="IDTIPOOBRADelHIDDEN" name="IDTIPOObraDelHIDDEN" />
+           
+            <div class="modal-body">
+                 
+              <fieldset class="form-group">
+                <h3 class="modal-title2" class="text-center text-muted">¿Estas seguro de eliminar el Tipo Obra?</h3> 
+              </fieldset>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="cancela btn btn-default" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="acepta btn" id="eliminar_TipoObra">Eliminar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>  
+document.getElementById("eliminar_TipoObra").addEventListener("click", () => {
+    const id = document.getElementById("IDTIPOOBRADelHIDDEN").value;
+    //app.js
+    eliminarEntidad(`/tipoObra/${id}`, "El Tipo de Obra ha sido eliminado exitosamente.");
+});
+
+</script>
