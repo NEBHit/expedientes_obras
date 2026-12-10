@@ -1,4 +1,5 @@
 from sqlmodel import Session, select
+from sqlalchemy import func
 from models.profesional_model import ProfesionalModel
 from typing import List, Optional
 from sqlalchemy.orm import selectinload
@@ -33,6 +34,17 @@ def get_by_solomatricula(session: Session, matricula: int, tipoProfesion: int) -
             )
         ).all()
 
+def get_by_nombre_apellido(session: Session, nombre: str, apellido: str, excluir_id: Optional[int] = None) -> List[ProfesionalModel]:
+    nombre_norm = nombre.strip().upper()
+    apellido_norm = apellido.strip().upper()
+    stmt = select(ProfesionalModel).where(
+        func.upper(func.trim(ProfesionalModel.nombre)) == nombre_norm,
+        func.upper(func.trim(ProfesionalModel.apellido)) == apellido_norm
+    )
+    if excluir_id is not None:
+        stmt = stmt.where(ProfesionalModel.idProfesional != excluir_id)
+    return session.exec(stmt).all()
+
 def create(session: Session, profesional: ProfesionalModel) -> ProfesionalModel:
     session.add(profesional)
     session.commit()
@@ -41,6 +53,10 @@ def create(session: Session, profesional: ProfesionalModel) -> ProfesionalModel:
 
 def update(session: Session, profesional: ProfesionalModel) -> ProfesionalModel:
     session.add(profesional)
+    session.commit()
+
+def delete(session: Session, profesional: ProfesionalModel) -> None:
+    session.delete(profesional)
     session.commit()
   
 

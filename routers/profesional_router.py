@@ -97,6 +97,11 @@ async def agregar_profesional_post(
                 status_code=status.HTTP_409_CONFLICT,
                 content={"error": "El Cuil/Cuit ingresado ya fue asignado a un Profesional. Verifique la información."}
             )
+    elif exito == "personaRepetida":
+            return JSONResponse(
+                status_code=status.HTTP_409_CONFLICT,
+                content={"error": "Ya existe un Profesional registrado con el mismo Nombre y Apellido. Verifique la información."}
+            )
     else:
         return JSONResponse(
             status_code=status.HTTP_200_OK,
@@ -150,6 +155,11 @@ async def update_profesional(
             return JSONResponse(
                 status_code=status.HTTP_409_CONFLICT,
                 content={"error": "El Cuil/Cuit ingresado ya fue asignado a un Profesional. Verifique la información."}
+            )
+    elif exito == "personaRepetida":
+            return JSONResponse(
+                status_code=status.HTTP_409_CONFLICT,
+                content={"error": "Ya existe otro Profesional registrado con el mismo Nombre y Apellido. Verifique la información."}
             )
     else:
             return JSONResponse(

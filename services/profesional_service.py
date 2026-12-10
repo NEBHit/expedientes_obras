@@ -26,11 +26,21 @@ class ProfesionalService:
             return "matriculaRepetido"
         
         # Validar que el cuil_cuit no esté repetido en otro profesional
-        if (nuevoProfesional.cuil_cuit != ""):
-            profesionales_repetidos = profesional_repo.get_by_solocuit(self.session,nuevoProfesional.cuil_cuit)
+        if (nuevoProfesional.cuil_cuit and nuevoProfesional.cuil_cuit.strip() != ""):
+            profesionales_repetidos = profesional_repo.get_by_solocuit(self.session, nuevoProfesional.cuil_cuit.strip())
 
             if profesionales_repetidos:
                 return "cuilRepetido"
+
+        # Validar que no exista ya la misma persona (mismo Nombre y Apellido)
+        if nuevoProfesional.nombre and nuevoProfesional.apellido:
+            personas_repetidas = profesional_repo.get_by_nombre_apellido(
+                self.session,
+                nuevoProfesional.nombre,
+                nuevoProfesional.apellido
+            )
+            if personas_repetidas:
+                return "personaRepetida"
         
         profesional_repo.create(self.session, nuevoProfesional)
 
@@ -54,11 +64,22 @@ class ProfesionalService:
                 return "matriculaRepetido"
 
         # Validar que el cuil_cuit no esté repetido en otro profesional
-        if (updateProfesional.cuil_cuit != ""):
+        if (updateProfesional.cuil_cuit and updateProfesional.cuil_cuit.strip() != ""):
             # Validar que el cuil_cuit no esté repetido en otro profesional
-            profesionales_repetidos = profesional_repo.get_by_cuit(self.session, updateProfesional.idProfesional, updateProfesional.cuil_cuit)
+            profesionales_repetidos = profesional_repo.get_by_cuit(self.session, updateProfesional.idProfesional, updateProfesional.cuil_cuit.strip())
             if profesionales_repetidos:
                 return "cuilRepetido"
+
+        # Validar que no exista ya otro profesional con el mismo Nombre y Apellido
+        if updateProfesional.nombre and updateProfesional.apellido:
+            personas_repetidas = profesional_repo.get_by_nombre_apellido(
+                self.session,
+                updateProfesional.nombre,
+                updateProfesional.apellido,
+                excluir_id=updateProfesional.idProfesional
+            )
+            if personas_repetidas:
+                return "personaRepetida"
       
         # Actualizar campos manualmente
         profesional.nombre = updateProfesional.nombre
@@ -79,16 +100,16 @@ class ProfesionalService:
   
         return "exito"
             
-    def eliminar_profesional(self, id: int) -> bool:
+    def eliminar_profesional(self, id: int) -> str:
         profesional = profesional_repo.get_by_id(self.session, id)
         if not profesional:
-            return False
+            return "no existe"
         
-        # Verificar si hay Expedientes que usen este tipo
-        expedientes = expediente_repo.get_by_idProfesional(self.session,profesional.idProfesional)
+        # Verificar si hay Expedientes que usen este profesional
+        expedientes = expediente_repo.get_by_idProfesional(self.session, profesional.idProfesional)
 
-        if expedientes is not None:
-            return "relacionado"  #existen expedientes con el profesional
+        if expedientes:
+            return "relacionado"  # existen expedientes con el profesional
         else:
             profesional_repo.delete(self.session, profesional)
             return "exito"

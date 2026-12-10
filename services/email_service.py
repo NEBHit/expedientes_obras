@@ -1,32 +1,153 @@
+import asyncio
+import html as html_lib
 import logging
+import os
+import re
+import smtplib
+from email.header import Header
+from email.mime.application import MIMEApplication
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from email.utils import formataddr, formatdate, make_msgid
+from typing import Optional
 
+from dotenv import load_dotenv
 from fastapi import UploadFile
-from fastapi_mail import FastMail, MessageSchema, ConnectionConfig
-from config.settings import settings
-from jinja2 import Environment, FileSystemLoader
 
-from models.expediente_model import ExpedienteModel
-
-#Servicio para el envio de los distintos mails segun los estados seeccionados por el usuario
-#Cada estado tiene un formato distinto y algunos tienen adjuntos
+# Servicio para el envio de los distintos mails segun los estados seleccionados por el usuario
+# Cada estado tiene un formato distinto y algunos tienen adjuntos
 
 # ---------------------------------
 # LOGGER
 # ---------------------------------
 logger = logging.getLogger(__name__)
 
-conf = ConnectionConfig(
-    MAIL_USERNAME=settings.MAIL_USERNAME,
-    MAIL_PASSWORD=settings.MAIL_PASSWORD,
-    MAIL_FROM=settings.MAIL_FROM,
-    MAIL_SERVER=settings.MAIL_SERVER,
-    MAIL_PORT=settings.MAIL_PORT,
-    MAIL_STARTTLS=settings.MAIL_TLS,
-    MAIL_SSL_TLS=settings.MAIL_SSL,
-    USE_CREDENTIALS=False
-)
 
-encabezadoMail = encabezadoMail = """
+def _cargar_config_smtp():
+    """Recarga las variables SMTP desde .env para reflejar cambios sin reiniciar uvicorn."""
+    load_dotenv(override=True)
+    smtp_server = (os.getenv("MAIL_SERVER") or "").strip()
+    smtp_port = int(os.getenv("MAIL_PORT", 25))
+    mail_user = (os.getenv("MAIL_USERNAME") or "").strip()
+    mail_pass = os.getenv("MAIL_PASSWORD") or ""
+    mail_tls = str(os.getenv("MAIL_TLS", "False")).strip().lower() in ("true", "1", "yes")
+    mail_ssl = str(os.getenv("MAIL_SSL", "False")).strip().lower() in ("true", "1", "yes")
+    remitente = (os.getenv("MAIL_FROM") or mail_user or "obrasparticulares@9dejulio.gov.ar").strip()
+    copia_env = (os.getenv("MAIL_CC") or "").strip()
+    return smtp_server, smtp_port, mail_user, mail_pass, mail_tls, mail_ssl, remitente, copia_env
+
+
+def _html_a_texto_plano(cuerpo_html: str) -> str:
+    """Genera una versión de texto plano legible a partir del HTML para evitar penalizaciones anti-spam."""
+    texto = re.sub(r"(?i)<\s*br\s*/?\s*>", "\n", cuerpo_html)
+    texto = re.sub(r"(?i)</\s*(p|div|h[1-6]|li|hr)\s*>", "\n", texto)
+    texto = re.sub(r"(?i)<\s*li[^>]*>", "- ", texto)
+    texto = re.sub(r"<[^>]+>", "", texto)
+    texto = html_lib.unescape(texto)
+    lineas = [linea.strip() for linea in texto.splitlines()]
+    return "\n".join(linea for linea in lineas if linea)
+
+
+def _enviar_smtp_sync(
+    destinatario: str,
+    asunto: str,
+    cuerpo_html: str,
+    cc: Optional[str] = None,
+    adjunto_bytes: Optional[bytes] = None,
+    adjunto_nombre: Optional[str] = None,
+):
+    dest_limpio = (destinatario or "").strip()
+    if not dest_limpio or "@" not in dest_limpio:
+        raise ValueError(f"Destinatario inválido: {destinatario}")
+
+    smtp_server, smtp_port, mail_user, mail_pass, mail_tls, mail_ssl, remitente, copia_env = _cargar_config_smtp()
+    if not smtp_server:
+        raise RuntimeError("MAIL_SERVER no está configurado en .env")
+
+    # Armar lista de copias (CC del expediente + MAIL_CC opcional del .env) sin duplicados ni repetir TO
+    copias = []
+    vistos = {dest_limpio.lower()}
+    for candidato in (cc, *(copia_env.split(",") if copia_env else [])):
+        if not candidato:
+            continue
+        email_cc = candidato.strip()
+        if email_cc and "@" in email_cc and email_cc.lower() not in vistos:
+            copias.append(email_cc)
+            vistos.add(email_cc.lower())
+
+    cuerpo_plano = _html_a_texto_plano(cuerpo_html)
+    parte_alternativa = MIMEMultipart("alternative")
+    parte_alternativa.attach(MIMEText(cuerpo_plano, "plain", "utf-8"))
+    parte_alternativa.attach(MIMEText(cuerpo_html, "html", "utf-8"))
+
+    if adjunto_bytes is not None:
+        msg = MIMEMultipart("mixed")
+        msg.attach(parte_alternativa)
+        nombre_archivo = adjunto_nombre or "boleta_pago.pdf"
+        adjunto = MIMEApplication(adjunto_bytes, _subtype="pdf")
+        adjunto.add_header("Content-Disposition", "attachment", filename=nombre_archivo)
+        msg.attach(adjunto)
+    else:
+        msg = parte_alternativa
+
+    msg["From"] = formataddr((str(Header("Obras Particulares 9 de Julio", "utf-8")), remitente))
+    msg["To"] = dest_limpio
+    if copias:
+        msg["Cc"] = ", ".join(copias)
+    msg["Subject"] = str(Header(asunto, "utf-8"))
+    msg["Date"] = formatdate(localtime=True)
+    dominio_remitente = remitente.split("@")[-1] if "@" in remitente else "9dejulio.gov.ar"
+    msg["Message-ID"] = make_msgid(domain=dominio_remitente)
+
+    smtp_cls = smtplib.SMTP_SSL if mail_ssl else smtplib.SMTP
+    with smtp_cls(smtp_server, smtp_port, timeout=15) as server:
+        if mail_tls and not mail_ssl:
+            server.ehlo()
+            server.starttls()
+            server.ehlo()
+        if mail_user and mail_pass:
+            server.login(mail_user, mail_pass)
+        rechazados = server.send_message(msg)
+
+    if rechazados:
+        raise RuntimeError(f"Destinatarios rechazados por SMTP ({smtp_server}:{smtp_port}): {rechazados}")
+
+    cc_info = ", ".join(copias) if copias else "None"
+    logger.info(f"Email enviado a {dest_limpio} CC: {cc_info} ({smtp_server}:{smtp_port})")
+
+
+async def _enviar_correo_base(
+    destinatario: str,
+    asunto: str,
+    cuerpo_html: str,
+    cc: Optional[str] = None,
+    archivo: Optional[UploadFile] = None,
+):
+    adjunto_bytes = None
+    adjunto_nombre = None
+
+    if archivo is not None:
+        await archivo.seek(0)
+        adjunto_bytes = await archivo.read()
+        await archivo.seek(0)
+        adjunto_nombre = archivo.filename or "boleta_pago.pdf"
+
+    try:
+        await asyncio.to_thread(
+            _enviar_smtp_sync,
+            destinatario,
+            asunto,
+            cuerpo_html,
+            cc,
+            adjunto_bytes,
+            adjunto_nombre,
+        )
+    except Exception as e:
+        logger.error(f"Error enviando email a {destinatario} (CC: {cc}): {e}")
+        raise
+
+
+encabezadoMail = """
 <h3>
 MUNICIPALIDAD DE 9 DE JULIO - SEC. DE VIVIENDA Y URBANISMO <br>
 OFICINA DE OBRAS PARTICULARES <br>
@@ -42,327 +163,216 @@ Líneas Rotativas: 2317 - 610000<br>
 Interno: 133 - Oficina de Obras Particulares
 </p>
 """
-env = Environment(loader=FileSystemLoader("templates"))
 
 
 async def enviar_mail_aInspeccionar(destinatario: str, data: dict, cc: str = None, archivo: UploadFile = None):
+    nro = data["nroExpedienteMesaEntrada"]
+    anio = data["anioMesaEntrada"]
+    celularPropietario = data["celularPropietario"]
+
+    subject = f"AVISO A INSPECCION EXPTEDIENTE Mesa de Entradas N° {nro}/{anio}"
+
+    body = f"""
+    {encabezadoMail}
+
+    <p>
+    Buen día,<br><br>
+
+    nos ponemos en contacto para informarle que la Carpeta de Obra del <b> Expediente Mesa de Entrada: {nro}/{anio}</b> ha pasado a <b> INSPECCION </b>.<br>
+    Para la coordinación de la misma, de ser necesario, nos pondremos en contacto al telefono: {celularPropietario} brindado por usted en la nota al intendente.
+    </p>
     
-    try:
-        nro = data["nroExpedienteMesaEntrada"]
-        anio = data["anioMesaEntrada"]
-        celularPropietario = data["celularPropietario"]
-        
-        subject = f"AVISO A INSPECCION EXPTEDIENTE Mesa de Entradas N° {nro}/{anio}"
+    <br>
 
-        body = f"""
-        {encabezadoMail}
+    <p>Saludos cordiales.</p>
 
-        <p>
-        Buen día,<br><br>
+    {footerMail}
+    """
 
-        nos ponemos en contacto para informarle que la Carpeta de Obra del <b> Expediente Mesa de Entrada: {nro}/{anio}</b> ha pasado a <b> INSPECCION </b>.<br>
-        Para la coordinación de la misma, de ser necesario, nos pondremos en contacto al telefono: {celularPropietario} brindado por usted en la nota al intendente.
-        </p>
-        
-        <br>
+    await _enviar_correo_base(destinatario, subject, body, cc=cc)
 
-        <p>Saludos cordiales.</p>
 
-        {footerMail}
-        """
-        message = MessageSchema(
-                    subject=subject,
-                    recipients=[destinatario],
-                    cc=[cc] if cc else [],
-                    body=body,
-                    subtype="html"
-                )
-
-        fm = FastMail(conf)
-        await fm.send_message(message)
-        logger.info(f"Email enviado a {destinatario} CC: {cc}")
-
-    except Exception as e:
-        logger.error(f"Error enviando email: {e}")
-
- 
 async def enviar_mail_aUrbanismo(destinatario: str, data: dict, cc: str = None, archivo: UploadFile = None):
+    nro = data["nroExpedienteMesaEntrada"]
+    anio = data["anioMesaEntrada"]
 
-    try:
-        nro = data["nroExpedienteMesaEntrada"]
-        anio = data["anioMesaEntrada"]
+    subject = f"AVISO DE PASE A URBANISMO DE EXPTEDIENTE Mesa de Entradas N° {nro}/{anio}"
+
+    body = f"""
+    {encabezadoMail}
+
+    <p>
+    Buen día,<br><br>
+
+    nos ponemos en contacto para informarle que la Carpeta de Obra del <b> Expediente Mesa de Entrada: {nro}/{anio}</b> ha sido INSPECCIONADA y pasó a la Oficina de Urbanismo para su <b> Revisión.</b><br>
+    </p>
     
-        subject = f"AVISO DE PASE A URBANISMO DE EXPTEDIENTE Mesa de Entradas N° {nro}/{anio}"
+    <br>
 
-        body = f"""
-        {encabezadoMail}
+    <p>Saludos cordiales.</p>
 
-        <p>
-        Buen día,<br><br>
+    {footerMail}
+    """
 
-        nos ponemos en contacto para informarle que la Carpeta de Obra del <b> Expediente Mesa de Entrada: {nro}/{anio}</b> ha sido INSPECCIONADA y pasó a la Oficina de Urbanismo para su <b> Revisión.</b><br>
-        </p>
-        
-        <br>
+    await _enviar_correo_base(destinatario, subject, body, cc=cc)
 
-        <p>Saludos cordiales.</p>
-
-        {footerMail}
-        """
-       
-        message = MessageSchema(
-                    subject=subject,
-                    recipients=[destinatario],
-                    cc=[cc] if cc else [],
-                    body=body,
-                    subtype="html"
-                )
-
-        fm = FastMail(conf)
-        await fm.send_message(message)
-        logger.info(f"Email enviado a {destinatario} CC: {cc}")
-
-
-    except Exception as e:
-        logger.error(f"Error enviando email: {e}")     
 
 async def enviar_mail_carpetaIncompleta(destinatario: str, data: dict, cc: str = None, archivo: UploadFile = None):
-    try:
-        nro = data["nroExpedienteMesaEntrada"]
-        anio = data["anioMesaEntrada"]
-    
-        subject = f"AVISO DE CARPETA INCOMPLETA EXPTEDIENTE Mesa de Entradas N° {nro}/{anio}"
+    nro = data["nroExpedienteMesaEntrada"]
+    anio = data["anioMesaEntrada"]
 
-        body = f"""
-        {encabezadoMail}
+    subject = f"AVISO DE CARPETA INCOMPLETA EXPTEDIENTE Mesa de Entradas N° {nro}/{anio}"
 
-        <p>
-        Buen día,<br><br>
+    body = f"""
+    {encabezadoMail}
 
-        nos ponemos en contacto para informarle que la Carpeta de Obra del <b> Expediente Mesa de Entrada: {nro}/{anio}</b> ha sido ingresada <b>INCOMPLETA</b>.
-        </p>
+    <p>
+    Buen día,<br><br>
 
-        <p>Faltan algunos de los siguientes datos:</p>
+    nos ponemos en contacto para informarle que la Carpeta de Obra del <b> Expediente Mesa de Entrada: {nro}/{anio}</b> ha sido ingresada <b>INCOMPLETA</b>.
+    </p>
 
-        <ul>
-            <li>Carpeta Amarilla Incompleta</li>
-            <li>Nota de la Intendente Incompleta</li>
-            <li>Falta Planilla de Estadísticas</li>
-        </ul>
+    <p>Faltan algunos de los siguientes datos:</p>
 
-        <p>
-        Se solicita que se acerque a la oficina para completar la información.<br>
-        Mientras tanto, el expediente queda retenido en esta oficina.
-        </p>
+    <ul>
+        <li>Carpeta Amarilla Incompleta</li>
+        <li>Nota de la Intendente Incompleta</li>
+        <li>Falta Planilla de Estadísticas</li>
+    </ul>
 
-        <br>
+    <p>
+    Se solicita que se acerque a la oficina para completar la información.<br>
+    Mientras tanto, el expediente queda retenido en esta oficina.
+    </p>
 
-        <p>Saludos cordiales.</p>
+    <br>
 
-        {footerMail}
-        """
+    <p>Saludos cordiales.</p>
 
-        message = MessageSchema(
-                    subject=subject,
-                    recipients=[destinatario],
-                    cc=[cc] if cc else [],
-                    body=body,
-                    subtype="html"
-                )
+    {footerMail}
+    """
 
-        fm = FastMail(conf)
-        await fm.send_message(message)
-        logger.info(f"Email enviado a {destinatario} CC: {cc}")
+    await _enviar_correo_base(destinatario, subject, body, cc=cc)
 
-
-    except Exception as e:
-        logger.error(f"Error enviando email: {e}")        
 
 async def enviar_mail_derechoConstruccionAPagar(destinatario: str, data: dict, cc: str = None, archivo: UploadFile = None):
-#Este mail envia un archivo adjunto formato pdf 
-    try:
-        nro = data["nroExpedienteMesaEntrada"]
-        anio = data["anioMesaEntrada"]
+    # Este mail envia un archivo adjunto formato pdf
+    nro = data["nroExpedienteMesaEntrada"]
+    anio = data["anioMesaEntrada"]
 
-        subject = f"NOTIFICACION DE DERECHO DE CONSTRUCCION EXPTEDIENTE Mesa de Entradas N° {nro}/{anio}"
+    subject = f"NOTIFICACION DE DERECHO DE CONSTRUCCION EXPTEDIENTE Mesa de Entradas N° {nro}/{anio}"
 
-        body = f"""
-        {encabezadoMail}
+    body = f"""
+    {encabezadoMail}
 
-        <p>
-        Buen día,<br><br>
+    <p>
+    Buen día,<br><br>
 
-        nos ponemos en contacto para enviarle en ADJUNTO archivo pdf con la LIQUIDACIÓN DE LOS DERECHOS DE CONSTRUCCION (Ordenanza Fiscal e Impositiva 2026) perteneciente al <b> Expediente Mesa de Entrada: {nro}/{anio}</b>, para que pueda efectura el pago de los mismos. 
-        Información con fecha de vencimiento.<br>
-        <b>Por favor confirmar recepción</b>.
-        </p>
+    nos ponemos en contacto para enviarle en ADJUNTO archivo pdf con la LIQUIDACIÓN DE LOS DERECHOS DE CONSTRUCCION (Ordenanza Fiscal e Impositiva 2026) perteneciente al <b> Expediente Mesa de Entrada: {nro}/{anio}</b>, para que pueda efectura el pago de los mismos. 
+    Información con fecha de vencimiento.<br>
+    <b>Por favor confirmar recepción</b>.
+    </p>
 
-        <p>Se solicita que una vez efectuado el pago de los mismos se acerque a esta Oficina con una copia del pago para incorporarla al Expediente</p>
+    <p>Se solicita que una vez efectuado el pago de los mismos se acerque a esta Oficina con una copia del pago para incorporarla al Expediente</p>
 
-        <br>
+    <br>
 
-        <p>Saludos cordiales.</p>
+    <p>Saludos cordiales.</p>
 
-        {footerMail}
-        """
+    {footerMail}
+    """
 
-        # ADJUNTO
-        attachments = [archivo] if archivo else []
-       
-        message = MessageSchema(
-            subject=subject,
-            recipients=[destinatario],
-            cc=[cc] if cc else [],
-            body=body,
-            subtype="html",
-            attachments=attachments
-        )
+    await _enviar_correo_base(destinatario, subject, body, cc=cc, archivo=archivo)
 
-        fm = FastMail(conf)
-        await fm.send_message(message)
-        logger.info(f"Email enviado a {destinatario} CC: {cc}")
-
-    except Exception as e:
-        logger.error(f"Error enviando email: {e}")       
 
 async def enviar_mail_expedienteConDeuda(destinatario: str, data: dict, cc: str = None, archivo: UploadFile = None):
+    nro = data["nroExpedienteMesaEntrada"]
+    anio = data["anioMesaEntrada"]
 
-    try:
-        nro = data["nroExpedienteMesaEntrada"]
-        anio = data["anioMesaEntrada"]
+    subject = f"AVISO DE DEUDA EXPTEDIENTE Mesa de Entradas N° {nro}/{anio}"
+
+    body = f"""
+    {encabezadoMail}
+
+    <p>
+    Buen día,<br><br>
+
+    nos ponemos en contacto para informarle que el <b> Expediente Mesa de Entrada: {nro}/{anio}</b> posee <b>deudas municipales</b>.
+    </p>
+
+    <p>Solicitamos se acerque a la <b> OFICINA DE INGRESOS PUBLICOS </b> a regularizar el estado de la deuda. Esto implica:</p>
+
+    <ul>
+        <li>Pedir la Solicitud del Informe de Deuda</li>
+        <li>Cancelar dicha deuda (Presentación de pagos)</li>
+    </ul>
+
+    <p>
+    Una vez realizado lo anterior en la Oficina de Ingresos Públicos esta oficna (Obras Particulares) le expedirá el CERTIFICADO LIBRE DE DEUDA. Una vez expedido el certificado se podra proseguir con el trámite iniciado.
     
-        subject = f"AVISO DE DEUDA EXPTEDIENTE Mesa de Entradas N° {nro}/{anio}"
+    <br>
+    Queda usted debidamente notificado.
+    </p>
 
-        body = f"""
-        {encabezadoMail}
+    <br>
 
-        <p>
-        Buen día,<br><br>
+    <p>Saludos cordiales.</p>
 
-        nos ponemos en contacto para informarle que el <b> Expediente Mesa de Entrada: {nro}/{anio}</b> posee <b>deudas municipales</b>.
-        </p>
+    {footerMail}
+    """
 
-        <p>Solicitamos se acerque a la <b> OFICINA DE INGRESOS PUBLICOS </b> a regularizar el estado de la deuda. Esto implica:</p>
-    
-        <ul>
-            <li>Pedir la Solicitud del Informe de Deuda</li>
-            <li>Cancelar dicha deuda (Presentación de pagos)</li>
-        </ul>
+    await _enviar_correo_base(destinatario, subject, body, cc=cc)
 
-        <p>
-        Una vez realizado lo anterior en la Oficina de Ingresos Públicos esta oficna (Obras Particulares) le expedirá el CERTIFICADO LIBRE DE DEUDA. Una vez expedido el certificado se podra proseguir con el trámite iniciado.
-        
-        <br>
-        Queda usted debidamente notificado.
-        </p>
-
-        <br>
-
-        <p>Saludos cordiales.</p>
-
-        {footerMail}
-
-        """
-
-        message = MessageSchema(
-                    subject=subject,
-                    recipients=[destinatario],
-                    cc=[cc] if cc else [],
-                    body=body,
-                    subtype="html"
-                )
-
-        fm = FastMail(conf)
-        await fm.send_message(message)
-        logger.info(f"Email enviado a {destinatario} CC: {cc}")
-
-    except Exception as e:
-        logger.error(f"Error enviando email: {e}")     
 
 async def enviar_mail_expedienteFinalizado(destinatario: str, data: dict, cc: str = None, archivo: UploadFile = None):
+    nro = data["nroExpedienteMesaEntrada"]
+    anio = data["anioMesaEntrada"]
 
-    try:
-        nro = data["nroExpedienteMesaEntrada"]
-        anio = data["anioMesaEntrada"]
-    
-        subject = f"AVISO DE FINALIZACIÓN DE TRÁMITE EXPTEDIENTE Mesa de Entradas N° {nro}/{anio}"
+    subject = f"AVISO DE FINALIZACIÓN DE TRÁMITE EXPTEDIENTE Mesa de Entradas N° {nro}/{anio}"
 
-        body = f"""
-        {encabezadoMail}
+    body = f"""
+    {encabezadoMail}
 
-        <p>
-        Buen día,<br><br>
+    <p>
+    Buen día,<br><br>
 
-        nos ponemos en contacto desde la Oficina de Obras Particulares para informarle que el trámite correspondiente al <b> Expediente Mesa de Entrada: {nro}/{anio}</b> ha <b>FINALIZADO</b>.
-        </p>
-        <p><b>Se solicita que se acerque a esta oficina para Retirar los Planos.</b><br></p>
+    nos ponemos en contacto desde la Oficina de Obras Particulares para informarle que el trámite correspondiente al <b> Expediente Mesa de Entrada: {nro}/{anio}</b> ha <b>FINALIZADO</b>.
+    </p>
+    <p><b>Se solicita que se acerque a esta oficina para Retirar los Planos.</b><br></p>
 
-        <br>
+    <br>
 
-        <p>Saludos cordiales.</p>
+    <p>Saludos cordiales.</p>
 
-        {footerMail}
-        """
+    {footerMail}
+    """
 
-        message = MessageSchema(
-                    subject=subject,
-                    recipients=[destinatario],
-                    cc=[cc] if cc else [],
-                    body=body,
-                    subtype="html"
-                )
+    await _enviar_correo_base(destinatario, subject, body, cc=cc)
 
-        fm = FastMail(conf)
-        await fm.send_message(message)
-        logger.info(f"Email enviado a {destinatario} CC: {cc}")
-
-    except Exception as e:
-        logger.error(f"Error enviando email: {e}")     
 
 async def enviar_mail_expedienteACatastro(destinatario: str, data: dict, cc: str = None, archivo: UploadFile = None):
+    nro = data["nroExpedienteMesaEntrada"]
+    anio = data["anioMesaEntrada"]
+    partida = data["nroPartida"]
 
-    try:
+    subject = f"AVISO DE PASE A CATASTRO EXPTEDIENTE Mesa de Entradas N° {nro}/{anio}"
 
-        print("PARTIDA mail!!!!!!!===========================================")
-        print(data["nroPartida"])
-        print("===========================================")
+    body = f"""
+    {encabezadoMail}
 
-        nro = data["nroExpedienteMesaEntrada"]
-        anio = data["anioMesaEntrada"]
-        partida = data["nroPartida"]
-     
-        subject = f"AVISO DE PASE A CATASTRO EXPTEDIENTE Mesa de Entradas N° {nro}/{anio}"
+    <p>
+    Buen día,<br><br>
 
-        body = f"""
-        {encabezadoMail}
+    nos ponemos en contacto para informarle que la Carpeta de Obra del <b> Expediente Mesa de Entrada: {nro}/{anio}</b> ha sido enviada a la <b>Oficna de Catastro</b> para la revisión de los datos catastrales, Nº de Partida {partida} y titularidad de la propiedad.
+    </p>
+    <br>
+    <p>De corresponder desde la oficina de Catastro se comunicarán para corregir y/o agregar información faltante. Caso contrario el expediente continua con su recorrido</p>
 
-        <p>
-        Buen día,<br><br>
+    <br>
 
-        nos ponemos en contacto para informarle que la Carpeta de Obra del <b> Expediente Mesa de Entrada: {nro}/{anio}</b> ha sido enviada a la <b>Oficna de Catastro</b> para la revisión de los datos catastrales, Nº de Partida {partida} y titularidad de la propiedad.
-        </p>
-        <br>
-        <p>De corresponder desde la oficina de Catastro se comunicarán para corregir y/o agregar información faltante. Caso contrario el expediente continua con su recorrido</p>
+    <p>Saludos cordiales.</p>
 
-        <br>
+    {footerMail}
+    """
 
-        <p>Saludos cordiales.</p>
-
-        {footerMail}
-        """
-
-        message = MessageSchema(
-                    subject=subject,
-                    recipients=[destinatario],
-                    cc=[cc] if cc else [],
-                    body=body,
-                    subtype="html"
-                )
-
-        fm = FastMail(conf)
-        await fm.send_message(message)
-        logger.info(f"Email enviado a {destinatario} CC: {cc}")
-
-
-    except Exception as e:
-        logger.error(f"Error enviando email: {e}")     
+    await _enviar_correo_base(destinatario, subject, body, cc=cc)

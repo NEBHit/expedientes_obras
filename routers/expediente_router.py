@@ -828,6 +828,7 @@ async def update_expediente(
                         content={"error": "El PDF supera los 5MB."}
                     )
 
+                await boletaPagoPdfEdit.seek(0)
                 adjuntoBoletaPagoPdf = boletaPagoPdfEdit
             else:
                 adjuntoBoletaPagoPdf = None
@@ -1073,6 +1074,7 @@ async def reactivar_expediente(
                     content={"error": "El PDF supera los 5MB."}
                 )
 
+            await boletaPagoPdfFin.seek(0)
             adjuntoBoletaPagoPdf = boletaPagoPdfFin
         else:
                 adjuntoBoletaPagoPdf = None
