@@ -278,6 +278,11 @@ $(document).ready(function () {
                 chk.disabled = false;
                 chk.parentElement.style.opacity = "1";
             });
+
+        const hiddenTipoObra = document.getElementById(`idTipoObra${sufijo}`);
+        if (hiddenTipoObra) {
+            hiddenTipoObra.value = "";
+        }
     }
 
     $('#add_Expediente').on('shown.bs.modal', function () {
@@ -297,8 +302,8 @@ $(document).ready(function () {
         $('#tbodytablaPropietarios').empty();
         $('#tbodytablaProfesionales').empty();
 
-        // Limpiar tipos de obra dinámicos
-        $('#tiposObrasContainer').empty();
+        // Desmarcar tipos de obra sin borrar los checkboxes del DOM
+        limpiarTiposObra("");
 
         // Limpiar datos catastrales / RAFAM
         const datosDiv = document.getElementById("datosCatastrales");
@@ -338,8 +343,8 @@ $(document).ready(function () {
         $('#tbodytablaPropietariosHistorico').empty();
         $('#tbodytablaProfesionalesHistorico').empty();
 
-        // Limpiar tipos de obra dinámicos
-        $('#tiposObrasContainerHistorico').empty();
+        // Desmarcar tipos de obra sin borrar los checkboxes del DOM
+        limpiarTiposObra("Historico");
 
         // Limpiar datos catastrales / RAFAM
         const datosDiv = document.getElementById("datosCatastralesHistorico");
