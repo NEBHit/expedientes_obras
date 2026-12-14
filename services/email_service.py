@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import smtplib
+from datetime import datetime
 from email.header import Header
 from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
@@ -259,6 +260,7 @@ async def enviar_mail_derechoConstruccionAPagar(destinatario: str, data: dict, c
     # Este mail envia un archivo adjunto formato pdf
     nro = data["nroExpedienteMesaEntrada"]
     anio = data["anioMesaEntrada"]
+    anio_actual = datetime.now().year
 
     subject = f"NOTIFICACION DE DERECHO DE CONSTRUCCION EXPTEDIENTE Mesa de Entradas N° {nro}/{anio}"
 
@@ -268,7 +270,7 @@ async def enviar_mail_derechoConstruccionAPagar(destinatario: str, data: dict, c
     <p>
     Buen día,<br><br>
 
-    nos ponemos en contacto para enviarle en ADJUNTO archivo pdf con la LIQUIDACIÓN DE LOS DERECHOS DE CONSTRUCCION (Ordenanza Fiscal e Impositiva 2026) perteneciente al <b> Expediente Mesa de Entrada: {nro}/{anio}</b>, para que pueda efectura el pago de los mismos. 
+    nos ponemos en contacto para enviarle en ADJUNTO archivo pdf con la LIQUIDACIÓN DE LOS DERECHOS DE CONSTRUCCION (Ordenanza Fiscal e Impositiva {anio_actual}) perteneciente al <b> Expediente Mesa de Entrada: {nro}/{anio}</b>, para que pueda efectura el pago de los mismos. 
     Información con fecha de vencimiento.<br>
     <b>Por favor confirmar recepción</b>.
     </p>

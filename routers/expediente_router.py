@@ -1680,6 +1680,22 @@ async def reporte_historialEstadosExp(
                 "idExpediente": id_expediente,
                 "expediente": f"{item['nroExpediente']}",
                 "anio": item["anio"],
+                "nroLegajo": (
+                    f"{item['nroLegajo']}/{item['anio']}"
+                    if item["nroLegajo"] and item["anio"]
+                    else "—"
+                ),
+                "nroExpedienteAsignado": (
+                    f"{item['nroExpedienteAsignado']}/{item['anioExpediente']}"
+                    if item["nroExpedienteAsignado"] and item["anioExpediente"]
+                    else "—"
+                ),
+                "nroPermiso": (
+                    f"{item['nroPermiso']}/{item['anioPermiso']}"
+                    if item["nroPermiso"] and item["anioPermiso"]
+                    else "—"
+                ),
+                "boolHistorico": item["boolHistorico"],
                 "ultEstado": item["estado"],
                 "ultEstadoColor": item["colorBadge"],
                 "enArchivo": item["enArchivo"],

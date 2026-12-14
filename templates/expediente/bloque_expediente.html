@@ -13,6 +13,26 @@
 			                        <div class="card-body">
 			  	                        <fieldset class="form-group">
                                             <div id="collapseOne" class="collapse" data-parent="#accordion">
+                                                <!-- Referencia de generación de numeración -->
+                                                {% if sufijo == 'Historico' %}
+                                                <div class="guia-referencias p-2 px-3 rounded mb-3" style="font-size: 0.82rem;">
+                                                    <strong><i class="bi bi-info-circle-fill mr-1 text-info"></i>Numeración de Expediente Histórico (carga manual):</strong>
+                                                    <ul class="mb-0 mt-1 pl-3">
+                                                        <li>Los números de <strong>Legajo, Expediente y Permiso</strong> se ingresan manualmente y <strong>no alteran</strong> los correlativos automáticos del sistema (se valida que no estén repetidos en el mismo año).</li>
+                                                        <li><strong>Nro. Expediente</strong> solo se guarda si está marcado el estado <strong>DERECHOS DE CONSTRUCCIÓN PAGOS</strong>.</li>
+                                                        <li><strong>Nro. Permiso</strong> solo se guarda si corresponde a los tipos de obra <strong>A CONSTRUIR</strong>, <strong>R.B.C. A CONSTRUIR</strong> o <strong>A DEMOLER</strong>.</li>
+                                                    </ul>
+                                                </div>
+                                                {% else %}
+                                                <div class="guia-referencias p-2 px-3 rounded mb-3" style="font-size: 0.82rem;">
+                                                    <strong><i class="bi bi-info-circle-fill mr-1 text-info"></i>Generación de nros correlativos automáticamente</strong>
+                                                    <ul class="mb-0 mt-1 pl-3">
+                                                        <li><strong>Nro. Legajo:</strong> se genera automáticamente al crear el expediente (correlativo por <em>Año de Mesa de Entrada</em>).</li>
+                                                        <li><strong>Nro. Expediente:</strong> se genera automáticamente por <em>año actual</em> la primera vez que pasa a <strong>DERECHOS DE CONSTRUCCIÓN PAGOS</strong>.</li>
+                                                        <li><strong>Nro. Permiso:</strong> se genera automáticamente por <em>año actual</em> en <strong>DERECHOS DE CONSTRUCCIÓN PAGOS</strong> si incluye obra <strong>A CONSTRUIR</strong>, <strong>R.B.C. A CONSTRUIR</strong> o <strong>A DEMOLER</strong>.</li>
+                                                    </ul>
+                                                </div>
+                                                {% endif %}
                                                 {% if sufijo == 'Edit' %}
                                                     {% set deshabilitado = 'disabled' %}
                                                     <div class="row justify-content-end">

@@ -70,119 +70,117 @@ def get_by_anioNroExpedienteMesaEntrada(session: Session, id:int, anio: int, nro
         return session.exec(stmt).all() 
 
 def get_by_anioNroLegajo(session: Session, id:int, anio: int, nro: int) -> List[ExpedienteModel]:
-     
+        stmt = select(ExpedienteModel).where(
+            ExpedienteModel.anioMesaEntrada == anio,
+            ExpedienteModel.nroLegajo == nro,
+        )
         if id > 0:
-            stmt = (select(ExpedienteModel)
-                        .join(
-                            Expediente_EstadoExpedienteModel,
-                            ExpedienteModel.idExpediente == Expediente_EstadoExpedienteModel.idExpediente
-                        )
-                        .where(
-                            ExpedienteModel.idExpediente != id,
-                            ExpedienteModel.anioMesaEntrada == anio,
-                            ExpedienteModel.nroLegajo == nro,
-                        )
-                    ) 
-        else:     
-            stmt = (select(ExpedienteModel)
-                        .join(
-                            Expediente_EstadoExpedienteModel,
-                            ExpedienteModel.idExpediente == Expediente_EstadoExpedienteModel.idExpediente
-                        )
-                        .where(
-                            ExpedienteModel.anioMesaEntrada == anio,
-                            ExpedienteModel.nroLegajo == nro
-                        )
-                    )
-        
-        return session.exec(stmt).all() 
+            stmt = stmt.where(ExpedienteModel.idExpediente != id)
+        return session.exec(stmt).all()
 
 
 def get_by_anioNroExpediente(session: Session, id:int, anio: int, nro: int) -> List[ExpedienteModel]:
-     
+        stmt = select(ExpedienteModel).where(
+            ExpedienteModel.anioExpediente == anio,
+            ExpedienteModel.nroExpediente == nro,
+        )
         if id > 0:
-            stmt = (select(ExpedienteModel)
-                        .join(
-                            Expediente_EstadoExpedienteModel,
-                            ExpedienteModel.idExpediente == Expediente_EstadoExpedienteModel.idExpediente
-                        )
-                        .where(
-                            ExpedienteModel.idExpediente != id,
-                            ExpedienteModel.anioExpediente == anio,
-                            ExpedienteModel.nroExpediente == nro,
-                        )
-                    ) 
-        else:     
-            stmt = (select(ExpedienteModel)
-                        .join(
-                            Expediente_EstadoExpedienteModel,
-                            ExpedienteModel.idExpediente == Expediente_EstadoExpedienteModel.idExpediente
-                        )
-                        .where(
-                            ExpedienteModel.anioExpediente == anio,
-                            ExpedienteModel.nroExpediente == nro
-                        )
-                    )
+            stmt = stmt.where(ExpedienteModel.idExpediente != id)
+        return session.exec(stmt).all()
 
-        return session.exec(stmt).all() 
 
 def get_by_nroPermiso(session: Session, id:int, anio: int, nro: int) -> List[ExpedienteModel]:
-     
+        stmt = select(ExpedienteModel).where(
+            ExpedienteModel.anioPermiso == anio,
+            ExpedienteModel.nroPermiso == nro,
+        )
         if id > 0:
-            stmt = (select(ExpedienteModel)
-                        .join(
-                            Expediente_EstadoExpedienteModel,
-                            ExpedienteModel.idExpediente == Expediente_EstadoExpedienteModel.idExpediente
-                        )
-                        .where(
-                            ExpedienteModel.idExpediente != id,
-                            ExpedienteModel.anioPermiso == anio,
-                            ExpedienteModel.nroPermiso == nro,
-                        )
-                    ) 
-        else:     
-            stmt = (select(ExpedienteModel)
-                        .join(
-                            Expediente_EstadoExpedienteModel,
-                            ExpedienteModel.idExpediente == Expediente_EstadoExpedienteModel.idExpediente
-                        )
-                        .where(
-                            ExpedienteModel.anioPermiso == anio,
-                            ExpedienteModel.nroPermiso == nro
-                        )
-                    )
-        
-        return session.exec(stmt).all() 
+            stmt = stmt.where(ExpedienteModel.idExpediente != id)
+        return session.exec(stmt).all()
 
-#Funcion para generar el nro de legajo consecutivo por año del expediente
+
+# Funcion para generar el nro de legajo consecutivo por año (excluyendo históricos del cálculo de MAX)
 def get_next_nro_legajo(session: Session, anio: int) -> int:
     max_nro = session.exec(
         select(func.coalesce(func.max(ExpedienteModel.nroLegajo), 0))
-        .where(ExpedienteModel.anioMesaEntrada == anio)
+        .where(
+            ExpedienteModel.anioMesaEntrada == anio,
+            ExpedienteModel.boolHistorico == False
+        )
         .with_for_update()
     ).first()
-   
-    return max_nro + 1
 
-#Funcion para generar el nro de expedeinte consecutivo por año actual
+    usados_historicos = set(
+        session.exec(
+            select(ExpedienteModel.nroLegajo)
+            .where(
+                ExpedienteModel.anioMesaEntrada == anio,
+                ExpedienteModel.boolHistorico == True,
+                ExpedienteModel.nroLegajo.is_not(None)
+            )
+        ).all()
+    )
+
+    siguiente = max_nro + 1
+    while siguiente in usados_historicos:
+        siguiente += 1
+    return siguiente
+
+
+# Funcion para generar el nro de expediente consecutivo por año actual (excluyendo históricos del cálculo de MAX)
 def get_next_nro_expediente(session: Session, anio: int) -> int:
     max_nro = session.exec(
         select(func.coalesce(func.max(ExpedienteModel.nroExpediente), 0))
-        .where(ExpedienteModel.anioExpediente == anio)
+        .where(
+            ExpedienteModel.anioExpediente == anio,
+            ExpedienteModel.boolHistorico == False
+        )
         .with_for_update()
     ).first()
-   
-    return max_nro + 1
 
-#Funcion para generar el nro de permiso consecutivo por año actual
+    usados_historicos = set(
+        session.exec(
+            select(ExpedienteModel.nroExpediente)
+            .where(
+                ExpedienteModel.anioExpediente == anio,
+                ExpedienteModel.boolHistorico == True,
+                ExpedienteModel.nroExpediente.is_not(None)
+            )
+        ).all()
+    )
+
+    siguiente = max_nro + 1
+    while siguiente in usados_historicos:
+        siguiente += 1
+    return siguiente
+
+
+# Funcion para generar el nro de permiso consecutivo por año actual (excluyendo históricos del cálculo de MAX)
 def get_next_nro_permiso(session: Session, anio: int) -> int:
     max_nro = session.exec(
         select(func.coalesce(func.max(ExpedienteModel.nroPermiso), 0))
-        .where(ExpedienteModel.anioPermiso == anio)
+        .where(
+            ExpedienteModel.anioPermiso == anio,
+            ExpedienteModel.boolHistorico == False
+        )
         .with_for_update()
     ).first()
 
-    return max_nro + 1
+    usados_historicos = set(
+        session.exec(
+            select(ExpedienteModel.nroPermiso)
+            .where(
+                ExpedienteModel.anioPermiso == anio,
+                ExpedienteModel.boolHistorico == True,
+                ExpedienteModel.nroPermiso.is_not(None)
+            )
+        ).all()
+    )
+
+    siguiente = max_nro + 1
+    while siguiente in usados_historicos:
+        siguiente += 1
+    return siguiente
 
 def get_all(session: Session) -> List[ExpedienteModel]:
     return session.exec(select(ExpedienteModel)

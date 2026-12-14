@@ -22,6 +22,6 @@ def enviar_mail(destinatario: str, asunto: str, mensaje: str):
             server.starttls()
             server.login(remitente, password)
             server.send_message(msg)
-        print(f"✅ Correo enviado a {destinatario}")
+        print(f" Correo enviado a {destinatario}")
     except Exception as e:
-        print(f"⚠️ Error al enviar correo: {e}")
+        print(f" Error al enviar correo: {e}")
