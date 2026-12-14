@@ -1506,6 +1506,111 @@ def buscar_expedientes_archivados(
 
     return expedientes
 
+def buscar_expedientes_historicos(
+    session: Session,
+    nroExpedienteMesaEntrada: str = None,
+    anio: str = None,
+    nro_partida: str = None,
+    propietario: str = None,
+    idTipoExpediente: int = None,
+    idEstadoExpediente: int = None,
+    enArchivo: str = None
+):
+    stmt = (
+        select(ExpedienteModel)
+        .where(ExpedienteModel.boolHistorico == True)
+        .options(
+            selectinload(ExpedienteModel.tipoExpediente),
+
+            selectinload(ExpedienteModel.ciclos)
+                .selectinload(Expediente_CicloModel.estados)
+                .selectinload(Expediente_EstadoExpedienteModel.estado),
+
+            selectinload(ExpedienteModel.ciclos)
+                .selectinload(Expediente_CicloModel.tipos)
+                .selectinload(Expediente_TipoObraModel.tipos),
+
+            selectinload(ExpedienteModel.estados)
+                .selectinload(Expediente_EstadoExpedienteModel.estado),
+
+            selectinload(ExpedienteModel.tipos)
+                .selectinload(Expediente_TipoObraModel.tipos),
+
+            selectinload(ExpedienteModel.propietarios)
+                .selectinload(Expediente_PropietarioModel.propietario)
+        )
+    )
+
+    if nro_partida:
+        stmt = stmt.where(ExpedienteModel.nroPartida.contains(nro_partida.strip()))
+
+    if idTipoExpediente:
+        stmt = stmt.where(ExpedienteModel.idTipoExpediente == idTipoExpediente)
+
+    expedientes = session.exec(stmt).all()
+
+    # Filtro año (coincidencia en año de Mesa de Entrada, Expediente o Permiso)
+    if anio and str(anio).strip().isdigit():
+        anio_int = int(str(anio).strip())
+        expedientes = [
+            e for e in expedientes
+            if e.anioMesaEntrada == anio_int
+            or e.anioExpediente == anio_int
+            or e.anioPermiso == anio_int
+        ]
+
+    # Filtro por número (coincidencia en Legajo, Nro. Expediente, Nro. Permiso o Mesa de Entrada)
+    if nroExpedienteMesaEntrada:
+        nro_buscado = str(nroExpedienteMesaEntrada).strip()
+        expedientes = [
+            e for e in expedientes
+            if (e.nroLegajo is not None and str(e.nroLegajo) == nro_buscado)
+            or (e.nroExpediente is not None and str(e.nroExpediente) == nro_buscado)
+            or (e.nroPermiso is not None and str(e.nroPermiso) == nro_buscado)
+            or (e.nroExpedienteMesaEntrada is not None and str(e.nroExpedienteMesaEntrada).strip() == nro_buscado)
+        ]
+
+    # Filtro propietario
+    if propietario:
+        prop_q = propietario.strip().lower()
+        expedientes = [
+            e for e in expedientes
+            if any(
+                p.propietario and prop_q in f"{p.propietario.apellido} {p.propietario.nombre}".lower()
+                for p in e.propietarios
+            )
+        ]
+
+    # Filtro estado actual
+    if idEstadoExpediente:
+        filtrados = []
+        for e in expedientes:
+            ciclo_actual = _obtener_ultimo_ciclo_cargado(e)
+            estados_fuente = ciclo_actual.estados if (ciclo_actual and ciclo_actual.estados) else e.estados
+            if not estados_fuente:
+                continue
+            ultimo_estado = max(
+                estados_fuente,
+                key=lambda x: (x.fechaCambioEstado, x.idExpediente_EstadoExpediente or 0)
+            )
+            if ultimo_estado.idEstadoExpediente == idEstadoExpediente:
+                filtrados.append(e)
+        expedientes = filtrados
+
+    # Filtro ubicación / archivo
+    if enArchivo == "SI":
+        expedientes = [e for e in expedientes if _esta_en_archivo(e)]
+    elif enArchivo == "NO":
+        expedientes = [e for e in expedientes if not _esta_en_archivo(e)]
+
+    # Ordenar por año y número de legajo descendente
+    expedientes.sort(
+        key=lambda e: (e.anioMesaEntrada or 0, e.nroLegajo or 0, e.idExpediente or 0),
+        reverse=True
+    )
+
+    return expedientes
+
 def buscar_expedientes(session: Session, nroExpedienteMesaEntrada: str = None, anio: str = None, nro_partida: str = None, propietario: str = None, idTipoExpediente: int = None, idEstadoExpediente: int = None, fechaDesde = None, fechaHasta = None, enArchivo: str = None):
     stmt = (
         select(ExpedienteModel)

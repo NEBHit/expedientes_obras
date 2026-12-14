@@ -1,0 +1,290 @@
+{% extends "layouts/layout.html" %}
+{% block title %}Expedientes Históricos{% endblock %}
+
+{% block contentCuerpo %}
+<link rel="stylesheet" href="static/reporte.css">
+
+{% include "modalExpediente_Update.html" %}
+{% include "modalExpedienteFinalizado_Update.html" %}
+{% include "modalExpediente_Archivar.html" %}
+{% import "paginacion_anio.html" as pag_anio %}
+
+<div class="container py-2">
+    <!-- ========================================= -->
+    <!-- FILTROS -->
+    <!-- ========================================= -->
+    <div class="card mb-4">
+        <div class="card-header text-white py-2">
+            <h1 class="font-headline-lg text-headline-lg-mobile text-on-surface">
+                <i class="bi bi-clock-history mr-2"></i>Consulta de Expedientes que fueron cargados como Históricos
+            </h1>
+        </div>
+
+        <div class="card-header bg-secondary text-white py-2">
+            <strong>FILTROS DE BÚSQUEDA</strong>
+        </div>
+
+        <div class="card-body">
+            <form method="get" action="/reporte_expedientesHistoricos">
+                <input type="hidden" name="page" value="1">
+
+                <div class="form-group row mb-2">
+                    <div class="col-md-2 filtro-col">
+                        <label class="form-label font-weight-bold">NRO. LEGAJO / EXP.</label>
+                        <input class="form-control" type="text" name="nroExpedienteMesaEntrada" placeholder="Ej: 15"
+                            value="{{ filtros.nroExpedienteMesaEntrada if filtros is defined else '' }}">
+                    </div>
+
+                    <div class="col-md-2 filtro-col">
+                        <label class="form-label font-weight-bold">AÑO</label>
+                        <input class="form-control" type="number" name="anio" placeholder="Ej: 2022"
+                            value="{{ filtros.anio if (filtros is defined and filtros.anio != 'TODOS') else '' }}">
+                    </div>
+
+                    <div class="col-md-2 filtro-col">
+                        <label class="form-label font-weight-bold">PARTIDA</label>
+                        <input class="form-control" type="text" name="nroPartida"
+                            value="{{ filtros.nroPartida if filtros is defined else '' }}">
+                    </div>
+
+                    <div class="col-md-3 filtro-col">
+                        <label class="form-label font-weight-bold">PROPIETARIO</label>
+                        <input class="form-control" type="text" name="propietario" placeholder="Apellido o nombre"
+                            value="{{ filtros.propietario if filtros is defined else '' }}">
+                    </div>
+
+                    <div class="col-md-3 filtro-col">
+                        <label class="form-label font-weight-bold">TIPO EXPEDIENTE</label>
+                        <select class="form-control" name="idTipoExpediente">
+                            <option value="">TODOS</option>
+                            {% for t in tiposExpedientes %}
+                            <option value="{{ t.idTipoExpediente }}" {% if filtros.idTipoExpediente==t.idTipoExpediente
+                                %}selected{% endif %}>
+                                {{ t.nombre }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group row mb-1">
+                    <div class="col-md-4 filtro-col">
+                        <label class="form-label font-weight-bold">ESTADO ACTUAL DEL EXP.</label>
+                        <select class="form-control" name="idEstadoExpediente">
+                            <option value="">TODOS</option>
+                            {% for e in estadosExpedientes %}
+                            <option value="{{ e.idEstadoExpediente }}" {% if
+                                filtros.idEstadoExpediente==e.idEstadoExpediente %}selected{% endif %}>
+                                {{ e.nombre }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-3 filtro-col">
+                        <label class="form-label font-weight-bold">UBICACIÓN</label>
+                        <select class="form-control" name="enArchivo">
+                            <option value="">TODOS</option>
+                            <option value="NO" {% if filtros.enArchivo=='NO' %}selected{% endif %}>EN OFICINA</option>
+                            <option value="SI" {% if filtros.enArchivo=='SI' %}selected{% endif %}>EN ARCHIVO</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-5 filtros-botones filtro-col d-flex align-items-end">
+                        <a href="/reporte_expedientesHistoricos" class="btn btn-outline-primary boton-filtro mr-2"
+                            style="width: 120px; height: 38px; margin-top: 0; margin-bottom: 0;">
+                            <i class="bi bi-arrow-counterclockwise mr-1"></i>Limpiar
+                        </a>
+                        <button type="submit" class="btn btn-primary"
+                            style="width: 120px; height: 38px; margin-top: 0; margin-bottom: 0;">
+                            <i class="bi bi-search mr-1"></i>Filtrar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================= -->
+    <!-- RESULTADOS -->
+    <!-- ========================================= -->
+    <div class="card mb-4">
+        <div class="px-3 pt-3 pb-2 d-flex flex-wrap justify-content-between align-items-center">
+            <div class="d-flex flex-wrap align-items-center">
+                {{ pag_anio.paginacion_anio(anio_actual, anios, '/reporte_expedientesHistoricos', filtros, True) }}
+            </div>
+            <div class="d-flex flex-wrap align-items-center">
+                <div class="barra-referencias d-inline-flex flex-wrap align-items-center mr-2 mb-1">
+                    <span class="mr-3"><i class="icon-edit mr-1"></i>Modificar</span>
+                    <span class="mr-3"><i class="icon-refresh mr-1"></i>Reactivar</span>
+                    <span class="mr-3"><i class="bi bi-archive mr-1"></i>Archivar</span>
+                    <span><span class="badge badge-archivo"><i class="bi bi-archive-fill mr-1"></i>EN
+                            ARCHIVO</span></span>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary mb-1" data-toggle="collapse"
+                    data-target="#guiaReferenciasHistoricos" aria-expanded="false"
+                    aria-controls="guiaReferenciasHistoricos" title="Ver guía del reporte de históricos">
+                    <i class="bi bi-question-circle mr-1"></i> Referencias
+                </button>
+            </div>
+        </div>
+
+        <div class="collapse px-3 mb-2" id="guiaReferenciasHistoricos">
+            <div class="guia-referencias p-3 rounded">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <strong><i class="bi bi-info-circle-fill mr-1 text-info"></i> Acerca de este listado</strong>
+                    <button type="button" class="close" data-toggle="collapse" data-target="#guiaReferenciasHistoricos"
+                        aria-label="Cerrar">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <ul class="mb-0 pl-3">
+                    <li class="mb-1">Muestra únicamente los expedientes cargados mediante <strong>Agregar Expediente
+                            Histórico</strong> (carga con numeración manual), agrupados por año de ingreso.</li>
+                    <li class="mb-1">Podés navegar entre años desde las pestañas superiores o elegir
+                        <strong>Todos</strong> para ver todos los años juntos.
+                    </li>
+                    <li class="mb-1">El filtro <strong>NRO. LEGAJO / EXP.</strong> busca coincidencias por Nro. de
+                        Legajo, Nro. de Expediente, Nro. de Permiso o Nro. de Mesa de Entrada.</li>
+                    <li>Los expedientes marcados en azul con la etiqueta <span class="badge badge-archivo">EN
+                            ARCHIVO</span> se encuentran actualmente archivados.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card-header bg-secondary d-flex justify-content-between">
+            <span>
+                <i class="bi bi-clock-history mr-2"></i>EXPEDIENTES HISTÓRICOS
+                {% if anio_actual and anio_actual != 'TODOS' %}{{ anio_actual }}{% elif anio_actual == 'TODOS' %}(TODOS
+                LOS AÑOS){% endif %}
+            </span>
+            <span>{{ total_registros }} expediente(s)</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0" border="0" cellspacing="1" cellpadding="4" width="100%">
+                <thead>
+                    <tr>
+                        <th class="table-warning" width="1%"></th>
+                        <th class="table-warning">NRO. LEGAJO</th>
+                        <th class="table-warning">NRO. EXPEDIENTE</th>
+                        <th class="table-warning">NRO. PERMISO</th>
+                        <th class="table-warning">TIPO EXP.</th>
+                        <th class="table-warning">PROPIETARIO PPAL.</th>
+                        <th class="table-warning">PARTIDA</th>
+                        <th class="table-warning">ESTADO</th>
+                        <th class="table-warning">FECHA ULT. MOD.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if expedientes|length == 0 %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5 text-danger font-weight-bold">
+                            NO SE ENCONTRARON EXPEDIENTES HISTÓRICOS CON LOS FILTROS SELECCIONADOS
+                        </td>
+                    </tr>
+                    {% else %}
+                    {% for item in expedientes %}
+                    {% set exp = item.expediente %}
+                    {% set nro_legajo_fmt = exp.nroLegajo ~ '/' ~ exp.anioMesaEntrada %}
+                    {% set nro_exp_fmt = (exp.nroExpediente ~ '/' ~ exp.anioExpediente) if (exp.nroExpediente and
+                    exp.anioExpediente) else '' %}
+                    {% set nro_permiso_fmt = (exp.nroPermiso ~ '/' ~ exp.anioPermiso) if (exp.nroPermiso and
+                    exp.anioPermiso) else '' %}
+                    {% set fecha_mod_fmt = exp.fechaUltimaMod.strftime('%d/%m/%Y') if exp.fechaUltimaMod else '' %}
+                    {% set clase_celda = 'fila-archivada' if item.enArchivo else 'table-secondary' %}
+                    <tr class="{% if item.enArchivo %}tr-archivada{% endif %}">
+                        <td class="table-warning" width="1%" style="white-space: nowrap;">
+                            {% if item.cicloActivo %}
+                            <button type="button" class="btn btn-sm p-1" data-toggle="modal"
+                                data-target="#update_Expediente" data-id="{{ exp.idExpediente }}"
+                                data-nrolegajo="{{ nro_legajo_fmt }}" data-nroexpediente="{{ nro_exp_fmt }}"
+                                data-nropermiso="{{ nro_permiso_fmt }}"
+                                data-idtipoexpediente="{{ exp.idTipoExpediente }}"
+                                data-tiposobra="{{ item.tiposObra | join(',') }}" data-nropartida="{{ exp.nroPartida }}"
+                                data-catastrorafam="{{ exp.catastroRafam }}"
+                                data-nroexpedientemesaentr="{{ exp.nroExpedienteMesaEntrada }}"
+                                data-aniomesaentr="{{ exp.anioMesaEntrada }}" data-sucesion="{{ exp.sucesion }}"
+                                data-observaciones="{{ exp.observaciones }}"
+                                data-idestadoexpediente="{{ item.ultimo_estado_id }}"
+                                data-idtipopago="{{ exp.idTipoPago }}" data-cantcuotas="{{ exp.cantCuotas }}"
+                                data-fechapagocta1="{{ exp.fechaPagoPrimerCta }}"
+                                data-fechaultimacta="{{ exp.fechaPagoUltimaCta }}"
+                                data-fechapagocdo="{{ exp.fechaPagoContado }}" data-idinspector="{{ exp.idInspector }}"
+                                data-idestadoinspeccion="{{ exp.idEstadoInspeccion }}" data-idciclo="{{ item.idCiclo }}"
+                                data-finalizado="{{ item.esFinalizado }}" title="Modificar Expediente">
+                                <i class="icon-edit icono-pequeno"></i>
+                            </button>
+                            {% else %}
+                            <button type="button" class="btn btn-sm p-1" data-toggle="modal"
+                                data-target="#update_ExpedienteFinalizado" data-id="{{ exp.idExpediente }}"
+                                data-nrolegajo="{{ nro_legajo_fmt }}" data-nroexpediente="{{ nro_exp_fmt }}"
+                                data-nropermiso="{{ nro_permiso_fmt }}"
+                                data-idtipoexpediente="{{ exp.idTipoExpediente }}"
+                                data-tiposobra="{{ item.tiposObra | join(',') }}" data-nropartida="{{ exp.nroPartida }}"
+                                data-catastrorafam="{{ exp.catastroRafam }}"
+                                data-nroexpedientemesaentr="{{ exp.nroExpedienteMesaEntrada }}"
+                                data-aniomesaentr="{{ exp.anioMesaEntrada }}" data-sucesion="{{ exp.sucesion }}"
+                                data-observaciones="{{ exp.observaciones }}"
+                                data-idestadoexpediente="{{ item.ultimo_estado_id }}"
+                                data-idtipopago="{{ exp.idTipoPago }}" data-cantcuotas="{{ exp.cantCuotas }}"
+                                data-fechapagocta1="{{ exp.fechaPagoPrimerCta }}"
+                                data-fechaultimacta="{{ exp.fechaPagoUltimaCta }}"
+                                data-fechapagocdo="{{ exp.fechaPagoContado }}" data-idinspector="{{ exp.idInspector }}"
+                                data-idestadoinspeccion="{{ exp.idEstadoInspeccion }}" data-idciclo="{{ item.idCiclo }}"
+                                data-finalizado="{{ item.esFinalizado }}"
+                                data-enarchivo="{{ '1' if item.enArchivo else '0' }}"
+                                data-fechaarchivo="{{ item.fechaArchivo or '' }}"
+                                data-obsarchivo="{{ item.observacionArchivo or '' }}"
+                                title="Reactivar Expediente{% if item.enArchivo %} (recupera de archivo){% endif %}">
+                                <i class="icon-refresh icono-pequeno"></i>
+                            </button>
+                            {% if not item.enArchivo %}
+                            <button type="button" class="btn btn-sm p-1" data-toggle="modal"
+                                data-target="#archivar_Expediente" data-id="{{ exp.idExpediente }}"
+                                data-nrolegajo="{{ nro_legajo_fmt }}" data-nroexpediente="{{ nro_exp_fmt }}"
+                                data-propietario="{{ item.propietarioPrincipal }}" title="Enviar a Archivo">
+                                <i class="bi bi-archive icono-pequeno"></i>
+                            </button>
+                            {% endif %}
+                            {% endif %}
+                        </td>
+                        <td class="{{ clase_celda }} font-weight-bold">{{ nro_legajo_fmt }}</td>
+                        <td class="{{ clase_celda }}">{{ nro_exp_fmt if nro_exp_fmt else '—' }}</td>
+                        <td class="{{ clase_celda }}">{{ nro_permiso_fmt if nro_permiso_fmt else '—' }}</td>
+                        <td class="{{ clase_celda }}">{{ exp.tipoExpediente.nombre if exp.tipoExpediente else 'Sin Tipo'
+                            }}</td>
+                        <td class="{{ clase_celda }}">{{ item.propietarioPrincipal }}</td>
+                        <td class="{{ clase_celda }}">{{ exp.nroPartida or '—' }}</td>
+                        <td class="{{ clase_celda }}">
+                            {{ item.ultimo_estado_nombre }}
+                            {% if item.enArchivo %}
+                            <div>
+                                <span class="badge badge-archivo mt-1"
+                                    title="Archivado el {{ item.fechaArchivo }}{% if item.observacionArchivo %} - {{ item.observacionArchivo }}{% endif %}">
+                                    <i class="bi bi-archive-fill mr-1"></i>EN ARCHIVO
+                                </span>
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td class="{{ clase_celda }}" style="white-space: nowrap;">{{ fecha_mod_fmt }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ========================================= -->
+        <!-- PAGINACIÓN -->
+        <!-- ========================================= -->
+        <div class="card-footer">
+            {% import "paginacion.html" as pag %}
+            {{ pag.paginacion(page, total_pages, '/reporte_expedientesHistoricos', filtros) }}
+            <div class="mt-2">
+                {{ pag_anio.paginacion_anio(anio_actual, anios, '/reporte_expedientesHistoricos', filtros, True) }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

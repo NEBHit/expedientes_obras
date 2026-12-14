@@ -615,6 +615,29 @@ class ExpedienteService:
             resultado.append(resumen)
 
         return resultado
+
+    def buscar_expedientes_historicos(
+        self,
+        nroExpedienteMesaEntrada=None,
+        anio=None,
+        nro_partida=None,
+        propietario=None,
+        idTipoExpediente=None,
+        idEstadoExpediente=None,
+        enArchivo=None
+    ):
+        expedientes = expediente_repo.buscar_expedientes_historicos(
+            self.session,
+            nroExpedienteMesaEntrada=nroExpedienteMesaEntrada,
+            anio=anio,
+            nro_partida=nro_partida,
+            propietario=propietario,
+            idTipoExpediente=idTipoExpediente,
+            idEstadoExpediente=idEstadoExpediente,
+            enArchivo=enArchivo
+        )
+
+        return [self._armar_resumen_expediente(exp) for exp in expedientes]
     
 
     def buscar_historialEstadosExpediente(

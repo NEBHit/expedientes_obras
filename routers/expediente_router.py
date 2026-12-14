@@ -1601,6 +1601,136 @@ async def reporte_expedientesArchivo(
         }
     )
 
+@router.get("/reporte_expedientesHistoricos")
+async def reporte_expedientesHistoricos(
+    request: Request,
+    page: int = 1,
+
+    nroExpedienteMesaEntrada: Optional[str] = None,
+    anio: Optional[str] = None,
+    nroPartida: Optional[str] = None,
+    propietario: Optional[str] = None,
+    idTipoExpediente: Optional[str] = None,
+    idEstadoExpediente: Optional[str] = None,
+    enArchivo: Optional[str] = None,
+
+    session: Session = Depends(get_session)
+):
+    idTipoExpediente = int(idTipoExpediente) if idTipoExpediente else None
+    idEstadoExpediente = int(idEstadoExpediente) if idEstadoExpediente else None
+    enArchivo = enArchivo if enArchivo in ("SI", "NO") else None
+
+    service = ExpedienteService(session)
+
+    # Primero buscamos todos los históricos con los demás filtros (sin restringir año)
+    # para armar las pestañas de años disponibles.
+    expedientes_todos = service.buscar_expedientes_historicos(
+        nroExpedienteMesaEntrada=nroExpedienteMesaEntrada,
+        anio=None,
+        nro_partida=nroPartida,
+        propietario=propietario,
+        idTipoExpediente=idTipoExpediente,
+        idEstadoExpediente=idEstadoExpediente,
+        enArchivo=enArchivo
+    )
+
+    anios = sorted(
+        {
+            item["expediente"].anioMesaEntrada
+            for item in expedientes_todos
+            if item["expediente"].anioMesaEntrada is not None
+        },
+        reverse=True
+    )
+
+    hay_otros_filtros = any([
+        nroExpedienteMesaEntrada,
+        nroPartida,
+        propietario,
+        idTipoExpediente,
+        idEstadoExpediente,
+        enArchivo
+    ])
+
+    anio_limpio = anio.strip().upper() if anio else ""
+
+    if anio_limpio == "TODOS":
+        anio_actual = "TODOS"
+        expedientes = expedientes_todos
+    elif anio_limpio.isdigit():
+        anio_actual = int(anio_limpio)
+        expedientes = [
+            item for item in expedientes_todos
+            if item["expediente"].anioMesaEntrada == anio_actual
+            or item["expediente"].anioExpediente == anio_actual
+            or item["expediente"].anioPermiso == anio_actual
+        ]
+    elif hay_otros_filtros:
+        # Si filtró por número, partida, propietario, etc. sin elegir año, busca en todos los años
+        anio_actual = "TODOS"
+        expedientes = expedientes_todos
+    elif anios:
+        # Por defecto muestra el año más reciente (igual que en /expedientes)
+        anio_actual = anios[0]
+        expedientes = [
+            item for item in expedientes_todos
+            if item["expediente"].anioMesaEntrada == anio_actual
+        ]
+    else:
+        anio_actual = None
+        expedientes = []
+
+    tiposExpedientes = TipoExpedienteService(session).listar_tipoExpedientes()
+    estadosExpedientes = EstadoExpedienteService(session).listar_estados()
+    tiposObras = TipoObraService(session).listar_tipoObras()
+    tiposPagos = TipoPagoService(session).listar_TipoPagos()
+    profesionales = ProfesionalService(session).listar_profesionales()
+    inspectores = InspectorService(session).listar_inspectores()
+    estadosInspecciones = EstadoInspeccionService(session).listar_estados()
+
+    total_registros = len(expedientes)
+    total_pages = ceil(total_registros / PAGE_SIZE) if total_registros else 1
+
+    if page < 1:
+        page = 1
+    if page > total_pages:
+        page = total_pages
+
+    inicio = (page - 1) * PAGE_SIZE
+    fin = inicio + PAGE_SIZE
+    expedientes_pagina = expedientes[inicio:fin]
+
+    filtros = {
+        "nroExpedienteMesaEntrada": nroExpedienteMesaEntrada or "",
+        "anio": str(anio_actual) if isinstance(anio_actual, int) else ("TODOS" if anio_limpio == "TODOS" else ""),
+        "nroPartida": nroPartida or "",
+        "propietario": propietario or "",
+        "idTipoExpediente": idTipoExpediente,
+        "idEstadoExpediente": idEstadoExpediente,
+        "enArchivo": enArchivo or "",
+    }
+
+    return templates.TemplateResponse(
+        "reporte_expedientesHistoricos.html",
+        {
+            "request": request,
+            "expedientes": expedientes_pagina,
+            "page": page,
+            "total_pages": total_pages,
+            "total_registros": total_registros,
+            "anio_actual": anio_actual,
+            "anios": anios,
+            "filtros": filtros,
+            "tiposExpedientes": tiposExpedientes,
+            "estadosExpedientes": estadosExpedientes,
+            "tiposObras": tiposObras,
+            "tiposPagos": tiposPagos,
+            "profesionales": profesionales,
+            "inspectores": inspectores,
+            "estadosInspecciones": estadosInspecciones,
+        }
+    )
+
 @router.get("/reporte_historial")
 async def reporte_historial(
     request: Request
