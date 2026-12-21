@@ -1370,13 +1370,6 @@ def delete_expediente_profesional(session: Session, expediente : ExpedienteModel
         session.rollback()
         raise
 
-'''def delete(session: Session, expediente : ExpedienteModel):  #creeria que no se puede eliminar un expedeinte ingresado o bien ver cuando!!!!! En proceso de analisis
-    #session.delete(expediente)
-    #session.commit()
-
-    return expediente
-'''
-
 def _obtener_ultimo_ciclo_cargado(expediente: ExpedienteModel):
     if not expediente.ciclos:
         return None

@@ -71,8 +71,11 @@
     }
 
     
+    const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
     //=================================================================================================================
     // Funcion que valida que al menos en la lista se haya marcado un propietario como que figura para contacto ppal
+    // y que todos los propietarios tengan un email con formato válido
     //=================================================================================================================
     function validarContactoPrincipal(sufijo) {
         const tabla = document.getElementById("tablaPropietarios" + sufijo);
@@ -82,6 +85,7 @@
         }
 
         const filas = tabla.querySelectorAll("tr");
+        let tieneContactoPrincipal = false;
 
         for (const fila of filas) {
             const hidden = fila.querySelector(
@@ -93,14 +97,27 @@
             }
 
             const datos = hidden.value.split("/");
+            const apellido = datos[1] || "";
+            const nombre = datos[2] || "";
+            const email = (datos[10] || "").trim().toLowerCase();
+
+            if (!email || !REGEX_EMAIL.test(email)) {
+                alert(`El Email del Propietario ${apellido}, ${nombre} no tiene un formato válido (ej: nombre@gmail.com). Edítelo antes de continuar.`);
+                return false;
+            }
 
             // datos[3] = figuraPpal
             if (datos[3] === "1") {
-                return true;
+                tieneContactoPrincipal = true;
             }
         }
 
-        return false;
+        if (!tieneContactoPrincipal) {
+            alert("Debe existir al menos un propietario marcado como Contacto Principal.");
+            return false;
+        }
+
+        return true;
     }
 
     //=================================================================================================================
@@ -290,7 +307,7 @@
         let dpto = document.getElementById("nroDpto" + sufijo).value;
         let areaCelular = document.getElementById("areaCelular" + sufijo).value;
         let nroCelular = document.getElementById("nroCelular" + sufijo).value;
-        let email = document.getElementById("email" + sufijo).value;
+        let email = document.getElementById("email" + sufijo).value.trim().toLowerCase();
 
         // Validar obligatoriedad
 
@@ -328,8 +345,15 @@
             return;
         }
 
-        if(email === '') {
-            alert("El Email del propietario es obligatoria.");
+        if (email === '') {
+            alert("El Email del Propietario es obligatorio.");
+            document.getElementById("email" + sufijo).focus();
+            return;
+        }
+
+        if (!REGEX_EMAIL.test(email)) {
+            alert("El Email del Propietario no tiene un formato válido (ej: nombre@gmail.com).");
+            document.getElementById("email" + sufijo).focus();
             return;
         }
 

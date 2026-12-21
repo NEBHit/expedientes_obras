@@ -27,6 +27,4 @@ class AuthMiddleware(BaseHTTPMiddleware):
             request.session.clear()
             return RedirectResponse("/login", status_code=302)
 
-        
-
         return await call_next(request)

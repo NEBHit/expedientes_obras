@@ -47,7 +47,10 @@
 # - Mensajes de error de validación
 # ------------------------------------------------------------
 
+import re
 from models.propietario_model import PropietarioModel
+
+REGEX_EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
 
 def normalizar_texto(valor):
     return (valor or "").strip().lower()
@@ -100,6 +103,22 @@ def validar_cuil_apellido(valores_propietarios: list):
 
         else:
             cuits_map[cuil] = apellido
+
+    return None
+
+def validar_emails_propietarios(valores_propietarios: list):
+    for p_dict in valores_propietarios:
+        propietario = p_dict["propietario"]
+        email = (propietario.email or "").strip().lower()
+        propietario.email = email
+
+        if not email or not REGEX_EMAIL.match(email):
+            return {
+                "error": (
+                    f"El email del propietario {propietario.apellido}, {propietario.nombre} "
+                    f"no tiene un formato válido (ej: nombre@gmail.com)."
+                )
+            }
 
     return None
 
@@ -164,7 +183,7 @@ def parse_propietario_string(valor: str, user_id: int):
         nroDpto=data["nroDpto"],
         areaCelular=to_int(data["areaCelular"]),
         nroCelular=to_int(data["nroCelular"]),
-        email=data["email"],
+        email=(data["email"] or "").strip().lower(),
         idUsuarioCrear=user_id
     )
 
@@ -198,6 +217,12 @@ def procesar_propietarios(lista_propietarios: list,user_id):
 
     if resultado_cuil:
         return resultado_cuil
+
+    # VALIDAR FORMATO DE EMAIL DE PROPIETARIOS
+    resultado_email = validar_emails_propietarios(valores_propietarios)
+
+    if resultado_email:
+        return resultado_email
 
     # OBTENER PROPIETARIO PRINCIPAL
     propietario_principal = obtener_propietario_principal(valores_propietarios)

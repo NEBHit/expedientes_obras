@@ -50,7 +50,17 @@
 	  position: fixed;
 	  bottom: 0;
 	  width: 100%;
-	  box-align:"center;
+	}
+
+	.footer a:link,
+	.footer a:visited {
+	  color: #fa51b9;
+	}
+
+	.footer a:hover,
+	.footer a:focus {
+	  color: #f8b4de;
+	  text-decoration: underline;
 	}
 
     .boton_1{

@@ -20,8 +20,6 @@ class Expediente_ProfesionalModel(SQLModel, table=True):
     fechaInicio: Optional[datetime] = Field(default=None,sa_column=Column(DateTime, server_default=func.now()))
     fechaFin: Optional[datetime] = Field(default=None,sa_column=Column(DateTime, nullable=True))
 
-    #fechaIngresoSistema: datetime = Field(sa_column=Column(DateTime, server_default=func.now()))
-
     # Relaciones con back_populates. Relacion N a N
     # Forward references (clases referenciadas como string)
     expediente: Optional["ExpedienteModel"] = Relationship(back_populates="profesionales")

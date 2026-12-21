@@ -64,20 +64,20 @@
                         <div class="mt-3"></div>
                         <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label for="nombre"><strong>DOMICILIO</strong> </label>
-                                    <input name="calleEdit" type="text" class="form-control" id="calleEdit" title="Domicilio" maxlength="50" placeholder="Domicilio"  oninput="this.value=this.value.toUpperCase()"  />
+                                    <label for="calleEdit"><strong>DOMICILIO</strong></label>
+                                    <input name="calleEdit" type="text" class="form-control" id="calleEdit" title="Domicilio" maxlength="50" placeholder="Domicilio" oninput="this.value=this.value.toUpperCase()" />
                                 </div>
-                                <div class="col-md-1">
-                                    <label><strong>Nro. </strong></label>
-                                    <input  type="number" class="form-control" id="nroCalleEdit"  name="nroCalleEdit" title="Nro. Calle"  placeholder="Nro. Calle*" min="0" max="9999" step="1" oninput="if(this.value.length > 4) this.value = this.value.slice(0,4)"/>
+                                <div class="col-md-2">
+                                    <label for="nroCalleEdit"><strong>NRO.</strong></label>
+                                    <input type="number" class="form-control" id="nroCalleEdit" name="nroCalleEdit" title="Nro. Calle" placeholder="Nro." min="0" max="9999" step="1" oninput="if(this.value.length > 4) this.value = this.value.slice(0,4)"/>
                                 </div>
-                                <div class="col-md-1">
-                                    <label><strong>PISO </strong></label>
-                                    <input name="pisoEdit" type="text" class="form-control" id="pisoEdit" title="Piso" maxlength="2" size="2"  style="width:75px"  oninput="this.value=this.value.toUpperCase()" onChange="this.value = this.value.substring(0,2)" placeholder="Piso" />
+                                <div class="col-md-2">
+                                    <label for="pisoEdit"><strong>PISO</strong></label>
+                                    <input name="pisoEdit" type="text" class="form-control" id="pisoEdit" title="Piso" maxlength="2" size="2" style="width:75px" oninput="this.value=this.value.toUpperCase()" onChange="this.value = this.value.substring(0,2)" placeholder="Piso" />
                                 </div>
-                                <div class="col-md-1">
-                                    <label><strong>DPTO. </strong></label>
-                                    <input name="dptoEdit"  class="form-control" id="dptoEdit" title="Dpto." maxlength="2"  size="2"  style="width:75px" type="text" placeholder="Dpto."  oninput="this.value=this.value.toUpperCase()"/>
+                                <div class="col-md-2">
+                                    <label for="dptoEdit"><strong>DPTO.</strong></label>
+                                    <input name="dptoEdit" class="form-control" id="dptoEdit" title="Dpto." maxlength="2" size="2" style="width:75px" type="text" placeholder="Dpto." oninput="this.value=this.value.toUpperCase()"/>
                                 </div>
                         </div>    
                     </div>

@@ -22,23 +22,36 @@ logger = logging.getLogger(__name__)
 # -------------------------
 # VALIDACIÓN EMAIL
 # -------------------------
+def _normalizar_email(email: str) -> str | None:
+    if not email:
+        return None
+    limpio = str(email).strip()
+    if not limpio or limpio.lower() in ("none", "null", "undefined"):
+        return None
+    return limpio
+
+
 def es_email_valido(email: str) -> bool:
+    limpio = _normalizar_email(email)
+    if not limpio:
+        return False
     try:
-        validate_email(email, check_deliverability=True)
+        validate_email(limpio, check_deliverability=True)
         return True
     except EmailNotValidError as e:
-        logger.warning(f"Email inválido: {email} - {e}")
+        logger.warning(f"Email inválido: {limpio} - {e}")
         return False
 
 
-# -------------------------
-# DESTINATARIOS
-# -------------------------
-#def obtener_destinatarios(expediente: ExpedienteModel) -> List[str]:
-    #expediente.emailPropietario,
-    #expediente.emailProfesional
+def _evaluar_email(email: str) -> tuple[str | None, str]:
+    """Devuelve (email_limpio_si_valido, estado) donde estado es 'ok', 'vacio' o 'invalido'."""
+    limpio = _normalizar_email(email)
+    if not limpio:
+        return None, "vacio"
+    if es_email_valido(limpio):
+        return limpio, "ok"
+    return None, "invalido"
 
-#    return ["nidia@9dejulio.gov.ar"]
 
 def obtener_destinatarios(idEstadoExpediente: int, mailProp: str, mailProf:str):
     funcion = MAPA_DESTINATARIOS.get(idEstadoExpediente)
@@ -50,7 +63,7 @@ def obtener_destinatarios(idEstadoExpediente: int, mailProp: str, mailProf:str):
 
     # Limpiar nulos
     to = data.get("to")
-    cc = data.get("cc") # Si el dia de mañana hay wque enviarlo a mas de un destinatario con CC reemplazar por esto: [email for email in data.get("cc", []) if email]
+    cc = data.get("cc") # Si el dia de mañana hay que enviarlo a mas de un destinatario con CC reemplazar por esto: [email for email in data.get("cc", []) if email]
 
     return {
         "to": to,
@@ -68,6 +81,9 @@ def destinatario_profesional_con_propietario(mailProp: str, mailProf:str):
         "to": mailProf,
         "cc": mailProp
     }
+
+ESTADOS_PROFESIONAL_PRINCIPAL = {1, 2, 4, 5}
+ESTADOS_PROPIETARIO_PRINCIPAL = {3, 6, 8}
 
 # -------------------------
 # MAPA DE DESTINATARIOS
@@ -126,34 +142,76 @@ async def enviarMailSegunEstado(idEstadoExpediente: int, expediente: ExpedienteM
             "nroPartida": expediente.nroPartida,
         }
 
-        destinatarios = obtener_destinatarios(idEstadoExpediente, emailPropietario, emailProfesional)
+        mail_prop_valido, estado_prop = _evaluar_email(emailPropietario)
+        mail_prof_valido, estado_prof = _evaluar_email(emailProfesional)
 
-        to = destinatarios["to"]
-        cc = destinatarios["cc"]
+        to = None
+        cc = None
+        mensaje_resultado = "El email fue enviado correctamente."
 
-        # VALIDACIÓN TO
-        if not to or not es_email_valido(to):
+        if idEstadoExpediente in ESTADOS_PROFESIONAL_PRINCIPAL:
+            # Estados 1, 2, 4, 5: Profesional es TO y Propietario es CC
+            if mail_prof_valido:
+                to = mail_prof_valido
+                if mail_prop_valido:
+                    cc = mail_prop_valido
+                else:
+                    motivo_prop = (
+                        "no tiene correo cargado"
+                        if estado_prop == "vacio"
+                        else "tiene un correo inválido"
+                    )
+                    mensaje_resultado = (
+                        f"El email se envió al profesional. Aviso: el propietario principal {motivo_prop} (no se envió copia)."
+                    )
+            elif mail_prop_valido:
+                # Opción A: si el profesional no tiene correo válido, enviar igualmente al propietario
+                to = mail_prop_valido
+                cc = None
+                if estado_prof == "vacio":
+                    mensaje_resultado = (
+                        "El profesional principal no tiene correo cargado; el email se envió únicamente al propietario."
+                    )
+                else:
+                    mensaje_resultado = (
+                        "El correo del profesional principal es inválido; el email se envió únicamente al propietario."
+                    )
+            else:
+                return {
+                    "ok": False,
+                    "mensaje": "No se pudo enviar el email: ni el profesional principal ni el propietario principal tienen un correo válido cargado."
+                }
+        elif idEstadoExpediente in ESTADOS_PROPIETARIO_PRINCIPAL:
+            # Estados 3, 6, 8: Propietario es TO y Profesional es CC
+            if not mail_prop_valido:
+                motivo_prop = (
+                    "no tiene correo cargado"
+                    if estado_prop == "vacio"
+                    else "tiene un correo inválido"
+                )
+                return {
+                    "ok": False,
+                    "mensaje": f"No se pudo enviar el email: el propietario principal {motivo_prop}."
+                }
+
+            to = mail_prop_valido
+            if mail_prof_valido:
+                cc = mail_prof_valido
+            elif estado_prof == "vacio":
+                mensaje_resultado = (
+                    "El email se envió al propietario. Aviso: el profesional principal no tiene correo cargado (no se envió copia)."
+                )
+            else:
+                mensaje_resultado = (
+                    "El email se envió al propietario. Aviso: el correo del profesional principal es inválido (no se envió copia)."
+                )
+        else:
             return {
                 "ok": False,
-                "mensaje": "Email principal inválido. Verifique la direccion PRINCIPAL de email del Propietario o Profesional."
+                "mensaje": ""
             }
 
-        # VALIDACIÓN CC 
-        if cc and not es_email_valido(cc):
-            logger.warning(f"CC inválido: {cc}")
-            cc = None
-
         logger.info(f"Enviando mail TO: {to} CC: {cc}")
-
-        # ENVÍO MAIL
-        '''background_tasks.add_task(
-            ejecutar_async,
-            funcion_mail,
-            to,
-            data_mail,
-            cc,
-            archivo  
-        )'''
 
         await funcion_mail(to, data_mail, cc, archivo)
 
@@ -161,7 +219,7 @@ async def enviarMailSegunEstado(idEstadoExpediente: int, expediente: ExpedienteM
 
         return {
             "ok": True,
-            "mensaje": "El email fue enviado correctamente."
+            "mensaje": mensaje_resultado
         }
 
     except Exception as e:
