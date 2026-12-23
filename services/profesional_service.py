@@ -94,6 +94,7 @@ class ProfesionalService:
         profesional.nroCelular = updateProfesional.nroCelular
         profesional.matricula = updateProfesional.matricula
         profesional.email = updateProfesional.email
+        profesional.emailAlternativo = updateProfesional.emailAlternativo
         #profesional.idTipoProfesion = updateProfesional.idTipoProfesion
 
         profesional_repo.update(self.session, profesional)        

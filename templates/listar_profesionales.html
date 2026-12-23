@@ -42,7 +42,8 @@
             'dpto': profesional.dpto,
             'razonSocial': profesional.razonSocial,
             'idTipoProfesion': profesional.idTipoProfesion,
-            'mail': profesional.email
+            'mail': profesional.email or '',
+            'mailAlternativo': profesional.emailAlternativo or ''
             
         }) %}
  {% endfor %}    

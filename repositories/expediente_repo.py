@@ -284,7 +284,8 @@ def get_profesionales(session: Session, idExpediente: int):
             "apellido": prof.apellido,
             "matricula": prof.matricula,
             "contactoPpal": contactoPpal,
-            "email": prof.email
+            "email": prof.email,
+            "emailAlternativo": prof.emailAlternativo
         })
 
     return lista

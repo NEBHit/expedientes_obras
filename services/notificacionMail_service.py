@@ -53,6 +53,34 @@ def _evaluar_email(email: str) -> tuple[str | None, str]:
     return None, "invalido"
 
 
+def _evaluar_lista_emails(emails) -> tuple[list[str], list[str]]:
+    """Evalúa uno o varios correos (str o lista) y retorna (validos, invalidos) sin duplicados."""
+    if not emails:
+        return [], []
+    candidatos_raw = [emails] if isinstance(emails, str) else list(emails)
+    validos = []
+    invalidos = []
+    vistos = set()
+
+    for item in candidatos_raw:
+        if not item:
+            continue
+        for parte in str(item).replace(";", ",").split(","):
+            limpio = _normalizar_email(parte)
+            if not limpio:
+                continue
+            clave = limpio.lower()
+            if clave in vistos:
+                continue
+            vistos.add(clave)
+            if es_email_valido(limpio):
+                validos.append(limpio)
+            else:
+                invalidos.append(limpio)
+
+    return validos, invalidos
+
+
 def obtener_destinatarios(idEstadoExpediente: int, mailProp: str, mailProf:str):
     funcion = MAPA_DESTINATARIOS.get(idEstadoExpediente)
 
@@ -143,32 +171,41 @@ async def enviarMailSegunEstado(idEstadoExpediente: int, expediente: ExpedienteM
         }
 
         mail_prop_valido, estado_prop = _evaluar_email(emailPropietario)
-        mail_prof_valido, estado_prof = _evaluar_email(emailProfesional)
+        mails_prof_validos, mails_prof_invalidos = _evaluar_lista_emails(emailProfesional)
 
         to = None
         cc = None
+        avisos = []
         mensaje_resultado = "El email fue enviado correctamente."
 
         if idEstadoExpediente in ESTADOS_PROFESIONAL_PRINCIPAL:
-            # Estados 1, 2, 4, 5: Profesional es TO y Propietario es CC
-            if mail_prof_valido:
-                to = mail_prof_valido
+            # Estados 1, 2, 4, 5: Profesional (todas sus cuentas) es TO y Propietario es CC
+            if mails_prof_validos:
+                to = mails_prof_validos
                 if mail_prop_valido:
-                    cc = mail_prop_valido
+                    cc = [mail_prop_valido]
                 else:
                     motivo_prop = (
                         "no tiene correo cargado"
                         if estado_prop == "vacio"
                         else "tiene un correo inválido"
                     )
+                    avisos.append(f"el propietario principal {motivo_prop} (no se envió copia)")
+
+                if mails_prof_invalidos:
+                    avisos.append(
+                        f"se omitió correo inválido del profesional ({', '.join(mails_prof_invalidos)})"
+                    )
+
+                if avisos:
                     mensaje_resultado = (
-                        f"El email se envió al profesional. Aviso: el propietario principal {motivo_prop} (no se envió copia)."
+                        f"El email se envió correctamente. Aviso: {'; '.join(avisos)}."
                     )
             elif mail_prop_valido:
-                # Opción A: si el profesional no tiene correo válido, enviar igualmente al propietario
-                to = mail_prop_valido
+                # Opción A: si el profesional no tiene ningún correo válido, enviar igualmente al propietario
+                to = [mail_prop_valido]
                 cc = None
-                if estado_prof == "vacio":
+                if not mails_prof_invalidos:
                     mensaje_resultado = (
                         "El profesional principal no tiene correo cargado; el email se envió únicamente al propietario."
                     )
@@ -182,7 +219,7 @@ async def enviarMailSegunEstado(idEstadoExpediente: int, expediente: ExpedienteM
                     "mensaje": "No se pudo enviar el email: ni el profesional principal ni el propietario principal tienen un correo válido cargado."
                 }
         elif idEstadoExpediente in ESTADOS_PROPIETARIO_PRINCIPAL:
-            # Estados 3, 6, 8: Propietario es TO y Profesional es CC
+            # Estados 3, 6, 8: Propietario es TO y Profesional (todas sus cuentas) va en CC
             if not mail_prop_valido:
                 motivo_prop = (
                     "no tiene correo cargado"
@@ -194,10 +231,14 @@ async def enviarMailSegunEstado(idEstadoExpediente: int, expediente: ExpedienteM
                     "mensaje": f"No se pudo enviar el email: el propietario principal {motivo_prop}."
                 }
 
-            to = mail_prop_valido
-            if mail_prof_valido:
-                cc = mail_prof_valido
-            elif estado_prof == "vacio":
+            to = [mail_prop_valido]
+            if mails_prof_validos:
+                cc = mails_prof_validos
+                if mails_prof_invalidos:
+                    mensaje_resultado = (
+                        f"El email fue enviado correctamente. Aviso: se omitió correo inválido del profesional ({', '.join(mails_prof_invalidos)})."
+                    )
+            elif not mails_prof_invalidos:
                 mensaje_resultado = (
                     "El email se envió al propietario. Aviso: el profesional principal no tiene correo cargado (no se envió copia)."
                 )

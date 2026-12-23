@@ -55,11 +55,8 @@
 
                                         <div class="card-body">
                                             <div class="row g-3 mb-1">
-                                                <div class="col-md-6">
+                                                <div class="col-md-12">
                                                     <label><strong>TELÉFONO CONTACTO (CELULAR) - SIN 0 Y SIN 15</strong></label>
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <label><strong>E-MAIL</strong></label>
                                                 </div>
                                             </div>
                                             <div class="row g-3">
@@ -69,10 +66,6 @@
 
                                                 <div class="col-md-4">
                                                     <input type="number" class="form-control" name="nroCelular" id="nroCelular" placeholder="Nro. sin 15" min="0" max="99999999" step="1" oninput="if(this.value.length > 8) this.value = this.value.slice(0,8)"/>
-                                                </div>
-
-                                                <div class="col-md-6">
-                                                    <input type="email" class="form-control" name="email" id="email" placeholder="E-mail">
                                                 </div>
                                             </div>
                                             <!-- SEPARADOR -->
@@ -96,6 +89,18 @@
                                                 <div class="col-md-2">
                                                     <label><strong>DPTO.</strong></label>
                                                     <input name="nroDpto"  class="form-control" id="nroDpto" title="Dpto." maxlength="2"  size="2"  style="width:75px" type="text" placeholder="Dpto."  oninput="this.value=this.value.toUpperCase()"/>
+                                                </div>
+                                            </div>
+                                            <!-- SEPARADOR -->
+                                            <div class="mt-3"></div>
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <label><strong>E-MAIL PRINCIPAL *</strong></label>
+                                                    <input type="email" class="form-control" name="email" id="email" placeholder="E-mail principal *" oninput="this.value=this.value.toLowerCase()" maxlength="150" required>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label><strong>E-MAIL ALTERNATIVO (Opcional)</strong></label>
+                                                    <input type="email" class="form-control" name="emailAlternativo" id="emailAlternativo" placeholder="Segundo e-mail (opcional)" oninput="this.value=this.value.toLowerCase()" maxlength="150">
                                                 </div>
                                             </div>
                                         </div>
@@ -155,6 +160,39 @@
 document.getElementById('formProfesional').addEventListener('submit', async function(e) {
     e.preventDefault();
     const form = e.target;
+
+    const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    const emailInput = document.getElementById('email');
+    const emailAltInput = document.getElementById('emailAlternativo');
+    const email = emailInput.value.trim().toLowerCase();
+    const emailAlt = emailAltInput.value.trim().toLowerCase();
+
+    emailInput.value = email;
+    emailAltInput.value = emailAlt;
+
+    if (!email) {
+        alert('El E-mail Principal es obligatorio.');
+        emailInput.focus();
+        return;
+    }
+    if (!regexEmail.test(email)) {
+        alert('El E-mail Principal no tiene un formato válido (ej: nombre@gmail.com).');
+        emailInput.focus();
+        return;
+    }
+    if (emailAlt) {
+        if (!regexEmail.test(emailAlt)) {
+            alert('El E-mail Alternativo no tiene un formato válido (ej: nombre@gmail.com).');
+            emailAltInput.focus();
+            return;
+        }
+        if (emailAlt === email) {
+            alert('El E-mail Alternativo no puede ser igual al E-mail Principal.');
+            emailAltInput.focus();
+            return;
+        }
+    }
+
     // CREAR EL FORMDATA
     const formData = new FormData(form);
 

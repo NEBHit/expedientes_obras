@@ -26,6 +26,7 @@ class ProfesionalModel(SQLModel, table=True):
     areaCelular: int | None = Field(default=None, nullable=True) 
     nroCelular: int | None = Field(default=None, nullable=True)
     email: str | None = Field(default=None, nullable=True)
+    emailAlternativo: str | None = Field(default=None, nullable=True)
     
     idTipoProfesion: int | None = Field(default=None, foreign_key="TipoProfesion.idTipoProfesion")
 

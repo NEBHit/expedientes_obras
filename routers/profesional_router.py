@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, Body, Form
 from typing import List, Optional
+import re
 from sqlmodel import Session
 
 from models.profesional_model import ProfesionalModel
@@ -17,6 +18,28 @@ from utils.profesional import to_int
 router = APIRouter()
 
 templates = Jinja2Templates(directory="templates")
+
+REGEX_EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
+
+
+def _validar_emails_profesional(email_ppal: Optional[str], email_alt: Optional[str]):
+    ppal = (email_ppal or "").strip().lower()
+    alt = (email_alt or "").strip().lower()
+
+    if not ppal:
+        return None, None, "El E-mail Principal es obligatorio."
+    if not REGEX_EMAIL.match(ppal):
+        return None, None, "El E-mail Principal no tiene un formato válido (ej: nombre@gmail.com)."
+
+    if alt:
+        if not REGEX_EMAIL.match(alt):
+            return None, None, "El E-mail Alternativo no tiene un formato válido (ej: nombre@gmail.com)."
+        if alt == ppal:
+            return None, None, "El E-mail Alternativo no puede ser igual al E-mail Principal."
+    else:
+        alt = None
+
+    return ppal, alt, None
 
 @router.get("/profesionales", response_model=List[ProfesionalModel])
 async def get_profesionales(request: Request, session: Session = Depends(get_session)):
@@ -52,11 +75,19 @@ async def agregar_profesional_post(
     areaCelular : Optional[str] = Form(None),
     nroCelular : Optional[str] = Form(None),
     matricula : str = Form(default=None),
-    email : str = Form(default=None),
+    email : str = Form(...),
+    emailAlternativo : Optional[str] = Form(default=None),
     idTipoProfesion : int = Form(...),  # debe ser int
       
     session: Session = Depends(get_session)
 ):
+    email_limpio, email_alt_limpio, error_email = _validar_emails_profesional(email, emailAlternativo)
+    if error_email:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"error": error_email}
+        )
+
     nro_calle_int = to_int(nroCalle)
     area_celular_int = to_int(areaCelular)
     nro_celular_int = to_int(nroCelular)
@@ -74,7 +105,8 @@ async def agregar_profesional_post(
         areaCelular  = area_celular_int,
         nroCelular  = nro_celular_int,
         matricula  = matricula_int,
-        email  = email,
+        email  = email_limpio,
+        emailAlternativo = email_alt_limpio,
         idTipoProfesion = idTipoProfesion,
         idUsuarioCrear=request.session["user_id"]   
         )
@@ -120,6 +152,16 @@ async def update_profesional(
      # Convertir campos vacíos a None
     def clean_int(value):
         return int(value) if isinstance(value, int) or (isinstance(value, str) and value.strip().isdigit()) else None
+
+    email_limpio, email_alt_limpio, error_email = _validar_emails_profesional(
+        profesional_data.get("email"),
+        profesional_data.get("emailAlternativo")
+    )
+    if error_email:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"error": error_email}
+        )
     
     profesional = ProfesionalModel(
         idProfesional = idProfesional,
@@ -134,7 +176,8 @@ async def update_profesional(
         areaCelular = clean_int(profesional_data.get("areaCelular")),
         nroCelular = clean_int(profesional_data.get("nroCelular")),
         matricula = clean_int(profesional_data.get("matricula")),
-        email = profesional_data.get("email"),
+        email = email_limpio,
+        emailAlternativo = email_alt_limpio,
         #idTipoProfesion = clean_int(profesional_data.get("idTipoProfesion"))
     )
 

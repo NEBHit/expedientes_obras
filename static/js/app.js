@@ -840,6 +840,7 @@ $(document).ready(function () {
             let matricula = button.data('matricula');
             let razonsocial = button.data('razonsocial');
             let mail = button.data('mail');
+            let mailAlternativo = button.data('mailalternativo');
         
             let modal = $(this);
 
@@ -858,7 +859,8 @@ $(document).ready(function () {
 
             modal.find('#matriculaEdit').val(matricula);
             modal.find('#razonSocialEdit').val(razonsocial);
-            modal.find('#emailEdit').val(mail);
+            modal.find('#emailEdit').val(mail && mail !== 'None' ? mail : '');
+            modal.find('#emailAlternativoEdit').val(mailAlternativo && mailAlternativo !== 'None' ? mailAlternativo : '');
 
             if (cuil != "") {
                 document.getElementById("cuil_cuitEdit").disabled = true;

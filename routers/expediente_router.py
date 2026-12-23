@@ -43,6 +43,24 @@ ESTADO_EXPEDIENTE_FINALIZADO = 8         # "FINALIZADO"
 A_CONSTRUIR = 1       # "A_CONSTRUIR"
 RBC_A_CONSTRUIR = 3   # "R.B.C. A CONSTRUIR"
 A_DEMOLER = 6         # "A DEMOLER" 
+
+
+def _obtener_emails_profesional_principal(session: Session, resultado_profesionales: dict) -> list[str]:
+    """Obtiene todas las cuentas de mail cargadas en BD (email y emailAlternativo) del profesional principal."""
+    prof_ppal = resultado_profesionales.get("profesional_principal") or {}
+    id_prof = prof_ppal.get("idProfesional")
+
+    if id_prof:
+        prof_db = ProfesionalService(session).obtener_profesional_por_id(id_prof)
+        if prof_db:
+            return [
+                correo
+                for correo in (prof_db.email, prof_db.emailAlternativo)
+                if correo and str(correo).strip()
+            ]
+
+    email_form = resultado_profesionales.get("emailProfesional")
+    return [email_form] if email_form else []
   
 
 # ------------------------------------
@@ -392,7 +410,7 @@ async def agregar_expediente_post(
             )
 
         valoresExpedientesProfesionales = (resultado_profesionales["valoresProfesionales"])
-        emailProfesional = (resultado_profesionales["emailProfesional"])
+        emailProfesional = _obtener_emails_profesional_principal(session, resultado_profesionales)
 
         #--------------------------------------------------------------------------------
         # VALIDAR PARTIDA EN ORACLE - Se vuelve a validar antes de agregar el expediente
@@ -943,7 +961,7 @@ async def update_expediente(
         )
 
     valoresProfesionales = (resultado_profesionales["valoresProfesionales"])
-    emailProfesional = (resultado_profesionales["emailProfesional"])
+    emailProfesional = _obtener_emails_profesional_principal(session, resultado_profesionales)
     
     # ------------------------------------
     # ACTUALIZAR EXPEDIENTE
@@ -1138,7 +1156,7 @@ async def reactivar_expediente(
         )
 
     valoresProfesionales = (resultado_profesionales["valoresProfesionales"])
-    emailProfesional = (resultado_profesionales["emailProfesional"])
+    emailProfesional = _obtener_emails_profesional_principal(session, resultado_profesionales)
 
     # ==========================================================
     # ARMAR EXPEDIENTE CON LOS DATOS QUE CAMBIAN

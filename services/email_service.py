@@ -10,7 +10,7 @@ from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formataddr, formatdate, make_msgid
-from typing import Optional
+from typing import List, Optional, Union
 
 from dotenv import load_dotenv
 from fastapi import UploadFile
@@ -49,16 +49,37 @@ def _html_a_texto_plano(cuerpo_html: str) -> str:
     return "\n".join(linea for linea in lineas if linea)
 
 
+def _normalizar_lista_emails(valor: Optional[Union[str, List[str], tuple]]) -> List[str]:
+    if not valor:
+        return []
+    elementos = [valor] if isinstance(valor, str) else list(valor)
+    resultado = []
+    for item in elementos:
+        if not item:
+            continue
+        for parte in str(item).replace(";", ",").split(","):
+            email = parte.strip()
+            if email and "@" in email:
+                resultado.append(email)
+    return resultado
+
+
 def _enviar_smtp_sync(
-    destinatario: str,
+    destinatario: Union[str, List[str]],
     asunto: str,
     cuerpo_html: str,
-    cc: Optional[str] = None,
+    cc: Optional[Union[str, List[str]]] = None,
     adjunto_bytes: Optional[bytes] = None,
     adjunto_nombre: Optional[str] = None,
 ):
-    dest_limpio = (destinatario or "").strip()
-    if not dest_limpio or "@" not in dest_limpio:
+    destinatarios_to = []
+    vistos = set()
+    for email_to in _normalizar_lista_emails(destinatario):
+        if email_to.lower() not in vistos:
+            destinatarios_to.append(email_to)
+            vistos.add(email_to.lower())
+
+    if not destinatarios_to:
         raise ValueError(f"Destinatario inválido: {destinatario}")
 
     smtp_server, smtp_port, mail_user, mail_pass, mail_tls, mail_ssl, remitente, copia_env = _cargar_config_smtp()
@@ -67,12 +88,8 @@ def _enviar_smtp_sync(
 
     # Armar lista de copias (CC del expediente + MAIL_CC opcional del .env) sin duplicados ni repetir TO
     copias = []
-    vistos = {dest_limpio.lower()}
-    for candidato in (cc, *(copia_env.split(",") if copia_env else [])):
-        if not candidato:
-            continue
-        email_cc = candidato.strip()
-        if email_cc and "@" in email_cc and email_cc.lower() not in vistos:
+    for email_cc in (_normalizar_lista_emails(cc) + _normalizar_lista_emails(copia_env)):
+        if email_cc.lower() not in vistos:
             copias.append(email_cc)
             vistos.add(email_cc.lower())
 
@@ -92,7 +109,7 @@ def _enviar_smtp_sync(
         msg = parte_alternativa
 
     msg["From"] = formataddr((str(Header("Obras Particulares 9 de Julio", "utf-8")), remitente))
-    msg["To"] = dest_limpio
+    msg["To"] = ", ".join(destinatarios_to)
     if copias:
         msg["Cc"] = ", ".join(copias)
     msg["Subject"] = str(Header(asunto, "utf-8"))
@@ -113,15 +130,16 @@ def _enviar_smtp_sync(
     if rechazados:
         raise RuntimeError(f"Destinatarios rechazados por SMTP ({smtp_server}:{smtp_port}): {rechazados}")
 
+    to_info = ", ".join(destinatarios_to)
     cc_info = ", ".join(copias) if copias else "None"
-    logger.info(f"Email enviado a {dest_limpio} CC: {cc_info} ({smtp_server}:{smtp_port})")
+    logger.info(f"Email enviado a {to_info} CC: {cc_info} ({smtp_server}:{smtp_port})")
 
 
 async def _enviar_correo_base(
-    destinatario: str,
+    destinatario: Union[str, List[str]],
     asunto: str,
     cuerpo_html: str,
-    cc: Optional[str] = None,
+    cc: Optional[Union[str, List[str]]] = None,
     archivo: Optional[UploadFile] = None,
 ):
     adjunto_bytes = None
